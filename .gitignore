@@ -1,0 +1,27 @@
+# Compilação Java
+backend/target/
+*.class
+
+# Dependências e compilação do frontend
+frontend/node_modules/
+frontend/dist/
+frontend/coverage/
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.exemplo.tfvars
+
+# Variáveis de ambiente e segredos locais
+.env
+.env.*
+!.env.exemplo
+
+# Editores e sistema operacional
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db

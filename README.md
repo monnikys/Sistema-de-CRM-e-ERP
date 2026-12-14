@@ -7,3 +7,17 @@ Plataforma SaaS de relacionamento e gestão para fundos de pensão (entidades fe
 - [Mapa de módulos](docs/mapa-de-modulos.md): módulos, prioridades (MVP, Fase 2 e Fase 3), ordem inicial e decisões registradas.
 - [Arquitetura técnica da etapa 1](docs/arquitetura-etapa-1.md): fundação SaaS com ambiente dedicado por fundo, segurança, integração e escolha do backend.
 - [Cronograma da etapa 1](docs/cronograma-etapa-1.md): fases, marcos, equipe sugerida, riscos e proposta de início do código.
+
+## Estrutura do repositório
+
+```text
+backend/                Java 25, Spring Boot 4, Maven e Spring Modulith
+frontend/               React, TypeScript e Vite
+infra/terraform/        infraestrutura: comum/, aws/, azure/
+implantacao/helm/       pacote de implantação no Kubernetes
+local/                  ambiente local com PostgreSQL e Keycloak
+.github/workflows/      esteira de integração e entrega
+docs/                   documentação
+```
+
+Os padrões de código, nomes e mensagens de commit estão no [guia de contribuição](CONTRIBUICAO.md).
