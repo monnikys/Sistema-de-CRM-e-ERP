@@ -14,4 +14,8 @@ public interface ConsultaEstrutura {
      * @throws br.com.sistemacrmerp.comum.RegraNegocioExcecao se a inscrição não for permitida
      */
     void verificarInscricaoPermitida(UUID planoId, UUID patrocinadorId, LocalDate dataInscricao);
+
+    String nomePlano(UUID id);
+
+    String nomePatrocinador(UUID id);
 }

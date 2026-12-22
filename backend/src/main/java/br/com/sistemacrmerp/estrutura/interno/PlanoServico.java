@@ -211,6 +211,19 @@ class PlanoServico implements ConsultaEstrutura {
         }
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public String nomePlano(UUID id) {
+        return planos.findById(id).orElseThrow(PlanoServico::planoNaoEncontrado).nome;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public String nomePatrocinador(UUID id) {
+        return patrocinadores.findById(id)
+                .orElseThrow(() -> new NaoEncontradoExcecao("Patrocinador não encontrado.")).razaoSocial;
+    }
+
     private Plano paraAlterarVinculos(UUID id) {
         acesso.exigirAcessoTotal("plano");
         return planos.buscarParaAlterarVinculos(id).orElseThrow(PlanoServico::planoNaoEncontrado);

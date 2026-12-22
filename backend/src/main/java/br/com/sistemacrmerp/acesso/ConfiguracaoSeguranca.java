@@ -40,6 +40,7 @@ class ConfiguracaoSeguranca {
                         .requestMatchers("/api/sessao").authenticated()
                         .requestMatchers("/api/auditoria/**").hasAnyRole("administrador", "auditor")
                         .requestMatchers("/api/autorizacoes/**").hasRole("administrador")
+                        .requestMatchers("/api/privacidade/**").hasAnyRole("administrador", "encarregado")
                         // A pesquisa usa POST para não expor o CPF no endereço, mas é uma leitura.
                         .requestMatchers(HttpMethod.POST, "/api/participantes/pesquisa").hasAnyRole(PARTICIPANTES)
                         .requestMatchers(HttpMethod.GET, "/api/participantes/**").hasAnyRole(PARTICIPANTES)

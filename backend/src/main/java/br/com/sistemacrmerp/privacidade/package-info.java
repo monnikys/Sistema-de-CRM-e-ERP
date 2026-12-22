@@ -1,5 +1,5 @@
 /**
- * Módulo de privacidade (LGPD): inventário de dados, relatório do titular e registro de pedidos.
+ * Módulo de privacidade (LGPD): inventário de tratamentos, relatório do titular e registro de pedidos.
  */
 @ApplicationModule(displayName = "Privacidade")
 package br.com.sistemacrmerp.privacidade;

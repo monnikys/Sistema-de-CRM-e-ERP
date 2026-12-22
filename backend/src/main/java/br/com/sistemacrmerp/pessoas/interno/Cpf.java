@@ -26,6 +26,10 @@ final class Cpf {
         return "***." + cpf.substring(3, 6) + "." + cpf.substring(6, 9) + "-**";
     }
 
+    static String formatar(String cpf) {
+        return cpf.replaceFirst("(.{3})(.{3})(.{3})(.{2})", "$1.$2.$3-$4");
+    }
+
     private static int digito(String cpf, int posicoes) {
         int soma = 0;
         for (int i = 0; i < posicoes; i++) {
