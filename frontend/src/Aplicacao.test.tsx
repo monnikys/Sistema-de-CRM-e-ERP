@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -25,9 +25,9 @@ function renderizar(estado: EstadoAutenticacao, endereco = '/') {
 type Resposta = { situacao?: number; corpo: unknown };
 
 /** Simula o backend: cada chave é o método e o caminho, como em "GET /api/planos". */
-function simularApi(perfis: string[], respostas: Record<string, Resposta>) {
+function simularApi(perfis: string[], respostas: Record<string, Resposta>, acessoRestrito = false) {
   const todas: Record<string, Resposta> = {
-    'GET /api/sessao': { corpo: { login: 'gestora.teste', nome: 'Gestora de Teste', perfis } },
+    'GET /api/sessao': { corpo: { login: 'gestora.teste', nome: 'Gestora de Teste', perfis, acessoRestrito } },
     ...respostas,
   };
   const buscar = vi.fn((caminho: string, opcoes: RequestInit) => {
@@ -174,5 +174,75 @@ describe('Aplicacao', () => {
     const [caminho, opcoes] = buscar.mock.calls.at(-1)!;
     expect(caminho).toBe('/api/participantes/pesquisa');
     expect(JSON.parse(opcoes.body as string)).toEqual({ texto: '529.982.247-25', planoId: null, pagina: 0 });
+  });
+
+  it('mostra no menu só o que cada perfil pode abrir', async () => {
+    simularApi(['auditor'], { 'GET /api/planos': { corpo: [] } });
+    renderizar({ situacao: 'autenticado' }, '/planos');
+
+    const menu = await screen.findByRole('navigation');
+    expect(within(menu).getByRole('link', { name: 'Auditoria' })).toBeInTheDocument();
+    for (const nome of ['Participantes', 'Cargas', 'Privacidade', 'Acessos']) {
+      expect(within(menu).queryByRole('link', { name: nome })).not.toBeInTheDocument();
+    }
+  });
+
+  it('não oferece alterações do fundo a gestor com acesso restrito', async () => {
+    simularApi(['gestor'], { 'GET /api/planos': { corpo: [] } }, true);
+    renderizar({ situacao: 'autenticado' }, '/planos');
+
+    expect(await screen.findByText('Gestor (acesso restrito)')).toBeInTheDocument();
+    expect(await screen.findByText('Nenhum plano cadastrado.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Novo plano' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Cargas' })).not.toBeInTheDocument();
+  });
+
+  it('envia o arquivo da carga e mostra as linhas rejeitadas', async () => {
+    const carga = {
+      id: 'c1',
+      arquivo: 'participantes.csv',
+      usuario: 'gestora.teste',
+      situacao: 'CONCLUIDA',
+      recebidaEm: '2026-12-22T12:00:00Z',
+      atualizadaEm: '2026-12-22T12:00:01Z',
+      total: 2,
+      pendentes: 0,
+      incluidas: 1,
+      atualizadas: 0,
+      semAlteracao: 0,
+      rejeitadas: 1,
+    };
+    const detalhe = { carga, rejeicoes: [{ linha: 3, motivo: 'cpf: CPF inválido.' }] };
+    const buscar = simularApi(['gestor'], {
+      'GET /api/cargas?pagina=0': { corpo: { itens: [], numero: 0, tamanho: 20, total: 0 } },
+      'POST /api/cargas': { situacao: 202, corpo: detalhe },
+      'GET /api/cargas/c1': { corpo: detalhe },
+    });
+    renderizar({ situacao: 'autenticado' }, '/cargas');
+
+    await userEvent.upload(await screen.findByLabelText('Arquivo CSV'), new File(['cpf;nome'], 'participantes.csv', { type: 'text/csv' }));
+    // O jsdom não reconhece o arquivo simulado na validação do campo; por isso, envia direto.
+    fireEvent.submit(screen.getByLabelText('Arquivo CSV').closest('form')!);
+
+    expect(await screen.findByText('cpf: CPF inválido.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Reprocessar' })).toBeInTheDocument();
+    const [, opcoes] = buscar.mock.calls.find(([, { method }]) => method === 'POST')!;
+    expect(opcoes.body).toBeInstanceOf(FormData);
+    expect(opcoes.headers).not.toHaveProperty('Content-Type');
+  });
+
+  it('pede confirmação para remover a última autorização de um usuário', async () => {
+    simularApi(['administrador'], {
+      'GET /api/autorizacoes': { corpo: [{ id: 'a1', login: 'rh.alfa', planoId: 'p1', patrocinadorId: null }] },
+      'GET /api/planos': { corpo: [PLANO] },
+      'GET /api/patrocinadores': { corpo: [] },
+      'DELETE /api/autorizacoes/a1': { situacao: 422, corpo: { detail: 'Esta é a última autorização do usuário.' } },
+    });
+    renderizar({ situacao: 'autenticado' }, '/acessos');
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Remover' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Esta é a última autorização do usuário.');
+    expect(screen.getByRole('button', { name: 'Remover mesmo assim' })).toBeInTheDocument();
   });
 });

@@ -1,6 +1,10 @@
 import { Navigate, Route, Routes } from 'react-router';
 import { useAutenticacao } from './autenticacao/contexto';
 import { Estrutura } from './componentes/Estrutura';
+import { PaginaAcessos } from './paginas/PaginaAcessos';
+import { PaginaAuditoria } from './paginas/PaginaAuditoria';
+import { PaginaCarga } from './paginas/PaginaCarga';
+import { PaginaCargas } from './paginas/PaginaCargas';
 import { PaginaEntrada } from './paginas/PaginaEntrada';
 import { PaginaEntidade } from './paginas/PaginaEntidade';
 import { PaginaParticipante } from './paginas/PaginaParticipante';
@@ -8,6 +12,8 @@ import { PaginaParticipantes } from './paginas/PaginaParticipantes';
 import { PaginaPatrocinadores } from './paginas/PaginaPatrocinadores';
 import { PaginaPlano } from './paginas/PaginaPlano';
 import { PaginaPlanos } from './paginas/PaginaPlanos';
+import { PaginaPrivacidade } from './paginas/PaginaPrivacidade';
+import { PaginaRelatorioTitular } from './paginas/PaginaRelatorioTitular';
 
 export function Aplicacao() {
   const { estado } = useAutenticacao();
@@ -33,6 +39,12 @@ export function Aplicacao() {
             <Route path="patrocinadores" element={<PaginaPatrocinadores />} />
             <Route path="participantes" element={<PaginaParticipantes />} />
             <Route path="participantes/:id" element={<PaginaParticipante />} />
+            <Route path="participantes/:id/relatorio" element={<PaginaRelatorioTitular />} />
+            <Route path="cargas" element={<PaginaCargas />} />
+            <Route path="cargas/:id" element={<PaginaCarga />} />
+            <Route path="privacidade" element={<PaginaPrivacidade />} />
+            <Route path="auditoria" element={<PaginaAuditoria />} />
+            <Route path="acessos" element={<PaginaAcessos />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>

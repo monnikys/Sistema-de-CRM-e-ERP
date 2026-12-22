@@ -3,7 +3,7 @@ import { useConsulta } from '../api/useConsulta';
 import type { UsuarioAutenticado } from '../api/tipos';
 import { useAutenticacao } from '../autenticacao/contexto';
 import { PERFIS } from '../formatos';
-import { ContextoSessao } from '../sessao/contexto';
+import { ContextoSessao, permissoesDe } from '../sessao/contexto';
 import { Aguarde } from './Aguarde';
 
 /** Cabeçalho, menu e área de conteúdo das páginas do usuário autenticado. */
@@ -11,6 +11,8 @@ export function Estrutura() {
   const { sair } = useAutenticacao();
   const { dados: usuario, erro } = useConsulta<UsuarioAutenticado>('/api/sessao');
   const perfis = usuario?.perfis.filter((perfil) => perfil in PERFIS) ?? [];
+
+  const permissoes = permissoesDe(usuario);
 
   return (
     <>
@@ -23,14 +25,19 @@ export function Estrutura() {
             </NavLink>
             <NavLink to="/planos">Planos</NavLink>
             <NavLink to="/patrocinadores">Patrocinadores</NavLink>
-            <NavLink to="/participantes">Participantes</NavLink>
+            {permissoes.verParticipantes && <NavLink to="/participantes">Participantes</NavLink>}
+            {permissoes.editarFundo && <NavLink to="/cargas">Cargas</NavLink>}
+            {permissoes.verPrivacidade && <NavLink to="/privacidade">Privacidade</NavLink>}
+            {permissoes.verAuditoria && <NavLink to="/auditoria">Auditoria</NavLink>}
+            {permissoes.administrarAcessos && <NavLink to="/acessos">Acessos</NavLink>}
           </nav>
         )}
         <div className="usuario">
           {usuario && (
             <span>
               {usuario.nome ?? usuario.login}
-              <small>{perfis.map((perfil) => PERFIS[perfil]).join(', ')}</small>
+              <small>{perfis.map((perfil) => PERFIS[perfil]).join(', ')}
+                {usuario.acessoRestrito && ' (acesso restrito)'}</small>
             </span>
           )}
           <button type="button" className="secundario" onClick={sair}>

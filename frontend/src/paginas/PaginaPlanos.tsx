@@ -13,7 +13,7 @@ import { CAMPOS_PLANO } from './camposPlano';
 export function PaginaPlanos() {
   const { chamar } = useApi();
   const navegar = useNavigate();
-  const { editarCadastros } = usePermissoes();
+  const { editarFundo } = usePermissoes();
   const { dados: planos, erro } = useConsulta<PlanoResumo[]>('/api/planos');
   const [incluindo, setIncluindo] = useState(false);
 
@@ -39,7 +39,7 @@ export function PaginaPlanos() {
     <>
       <div className="titulo">
         <h1>Planos de benefícios</h1>
-        {editarCadastros && (
+        {editarFundo && (
           <button type="button" onClick={() => setIncluindo(true)}>
             Novo plano
           </button>

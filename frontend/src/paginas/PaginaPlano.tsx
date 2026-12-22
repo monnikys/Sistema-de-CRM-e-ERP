@@ -18,7 +18,7 @@ type Edicao =
 export function PaginaPlano() {
   const caminho = `/api/planos/${useParams().id}`;
   const { chamar } = useApi();
-  const { editarCadastros } = usePermissoes();
+  const { editarFundo } = usePermissoes();
   const { dados: plano, erro, definirDados } = useConsulta<Plano>(caminho);
   const { dados: patrocinadores } = useConsulta<Patrocinador[]>('/api/patrocinadores');
   const [edicao, setEdicao] = useState<Edicao | null>(null);
@@ -118,14 +118,14 @@ export function PaginaPlano() {
       Editar
     </button>
   );
-  const colunaAcoes = editarCadastros ? ['Ações'] : [];
+  const colunaAcoes = editarFundo ? ['Ações'] : [];
 
   return (
     <>
       <Link to="/planos">Voltar aos planos</Link>
       <div className="titulo">
         <h1>{plano.nome}</h1>
-        {editarCadastros && (
+        {editarFundo && (
           <button type="button" onClick={() => setEdicao({ tipo: 'plano' })}>
             Editar plano
           </button>
@@ -148,7 +148,7 @@ export function PaginaPlano() {
       <section>
         <div className="titulo">
           <h2>Regulamentos</h2>
-          {editarCadastros && (
+          {editarFundo && (
             <button type="button" className="secundario" onClick={() => setEdicao({ tipo: 'regulamento' })}>
               Novo regulamento
             </button>
@@ -164,7 +164,7 @@ export function PaginaPlano() {
               formatarData(regulamento.inicioVigencia),
               formatarData(regulamento.fimVigencia) || 'Sem data',
               regulamento.vigente ? <strong key="vigente">Vigente</strong> : 'Fora de vigência',
-              ...(editarCadastros ? [botaoEditar({ tipo: 'regulamento', atual: regulamento })] : []),
+              ...(editarFundo ? [botaoEditar({ tipo: 'regulamento', atual: regulamento })] : []),
             ],
           }))}
         />
@@ -173,7 +173,7 @@ export function PaginaPlano() {
       <section>
         <div className="titulo">
           <h2>Patrocinadores e instituidores</h2>
-          {editarCadastros && (
+          {editarFundo && (
             <button type="button" className="secundario" onClick={() => setEdicao({ tipo: 'convenio' })}>
               Vincular patrocinador
             </button>
@@ -189,7 +189,7 @@ export function PaginaPlano() {
               TIPOS_PATROCINADOR[convenio.tipo],
               formatarData(convenio.dataInicio),
               formatarData(convenio.dataFim) || 'Sem data',
-              ...(editarCadastros ? [botaoEditar({ tipo: 'convenio', atual: convenio })] : []),
+              ...(editarFundo ? [botaoEditar({ tipo: 'convenio', atual: convenio })] : []),
             ],
           }))}
         />

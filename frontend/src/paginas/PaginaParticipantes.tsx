@@ -5,6 +5,7 @@ import { useConsulta } from '../api/useConsulta';
 import type { Pagina, Participante, ParticipanteResumo, PlanoResumo } from '../api/tipos';
 import { Aguarde } from '../componentes/Aguarde';
 import { Formulario } from '../componentes/Formulario';
+import { Paginacao } from '../componentes/Paginacao';
 import { Tabela } from '../componentes/Tabela';
 import { usePermissoes } from '../sessao/contexto';
 import { CAMPOS_PARTICIPANTE } from './camposParticipante';
@@ -12,7 +13,7 @@ import { CAMPOS_PARTICIPANTE } from './camposParticipante';
 export function PaginaParticipantes() {
   const { chamar } = useApi();
   const navegar = useNavigate();
-  const { editarCadastros } = usePermissoes();
+  const { editarFundo } = usePermissoes();
   const { dados: planos } = useConsulta<PlanoResumo[]>('/api/planos');
   const [texto, setTexto] = useState('');
   const [planoId, setPlanoId] = useState('');
@@ -63,13 +64,11 @@ export function PaginaParticipantes() {
     setPesquisa({ texto, planoId, pagina: 0 });
   }
 
-  const ultimaPagina = resultado ? Math.max(0, Math.ceil(resultado.total / resultado.tamanho) - 1) : 0;
-
   return (
     <>
       <div className="titulo">
         <h1>Participantes</h1>
-        {editarCadastros && (
+        {editarFundo && (
           <button type="button" onClick={() => setIncluindo(true)}>
             Novo participante
           </button>
@@ -110,29 +109,7 @@ export function PaginaParticipantes() {
               ],
             }))}
           />
-          {ultimaPagina > 0 && (
-            <div className="acoes">
-              <button
-                type="button"
-                className="secundario"
-                disabled={resultado.numero === 0}
-                onClick={() => setPesquisa({ ...pesquisa, pagina: resultado.numero - 1 })}
-              >
-                Anterior
-              </button>
-              <span>
-                Página {resultado.numero + 1} de {ultimaPagina + 1}
-              </span>
-              <button
-                type="button"
-                className="secundario"
-                disabled={resultado.numero >= ultimaPagina}
-                onClick={() => setPesquisa({ ...pesquisa, pagina: resultado.numero + 1 })}
-              >
-                Próxima
-              </button>
-            </div>
-          )}
+          <Paginacao pagina={resultado} aoMudar={(pagina) => setPesquisa({ ...pesquisa, pagina })} />
         </>
       )}
     </>

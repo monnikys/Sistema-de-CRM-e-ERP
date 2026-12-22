@@ -12,7 +12,7 @@ const CAMINHO = '/api/patrocinadores';
 
 export function PaginaPatrocinadores() {
   const { chamar } = useApi();
-  const { editarCadastros } = usePermissoes();
+  const { editarFundo } = usePermissoes();
   const { dados: patrocinadores, erro, definirDados } = useConsulta<Patrocinador[]>(CAMINHO);
   const [edicao, setEdicao] = useState<Patrocinador | 'novo' | null>(null);
 
@@ -51,14 +51,14 @@ export function PaginaPatrocinadores() {
     <>
       <div className="titulo">
         <h1>Patrocinadores e instituidores</h1>
-        {editarCadastros && (
+        {editarFundo && (
           <button type="button" onClick={() => setEdicao('novo')}>
             Novo patrocinador
           </button>
         )}
       </div>
       <Tabela
-        colunas={['Razão social', 'CNPJ', 'Tipo', ...(editarCadastros ? ['Ações'] : [])]}
+        colunas={['Razão social', 'CNPJ', 'Tipo', ...(editarFundo ? ['Ações'] : [])]}
         vazio="Nenhum patrocinador cadastrado."
         linhas={patrocinadores.map((patrocinador) => ({
           id: patrocinador.id,
@@ -66,7 +66,7 @@ export function PaginaPatrocinadores() {
             patrocinador.razaoSocial,
             formatarCnpj(patrocinador.cnpj),
             TIPOS_PATROCINADOR[patrocinador.tipo],
-            ...(editarCadastros
+            ...(editarFundo
               ? [
                   <button key="editar" type="button" className="discreto" onClick={() => setEdicao(patrocinador)}>
                     Editar

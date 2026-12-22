@@ -4,8 +4,22 @@ import type { UsuarioAutenticado } from '../api/tipos';
 export const ContextoSessao = createContext<UsuarioAutenticado | null>(null);
 
 /** Permissões usadas para mostrar ou esconder ações. A verificação que vale é a do backend. */
+export function permissoesDe(usuario: UsuarioAutenticado | null | undefined) {
+  const possui = (...perfis: string[]) => perfis.some((perfil) => usuario?.perfis.includes(perfil));
+  const editarCadastros = possui('administrador', 'gestor');
+  return {
+    editarEntidade: possui('administrador'),
+    /** Alterar participantes e inscrições que o usuário pode ver. */
+    editarCadastros,
+    /** Alterar o que vale para o fundo todo: planos, patrocinadores, novas pessoas e cargas. */
+    editarFundo: editarCadastros && !usuario?.acessoRestrito,
+    verParticipantes: possui('administrador', 'gestor', 'atendente', 'encarregado', 'rh-patrocinador'),
+    verAuditoria: possui('administrador', 'auditor'),
+    verPrivacidade: possui('administrador', 'encarregado'),
+    administrarAcessos: possui('administrador'),
+  };
+}
+
 export function usePermissoes() {
-  const perfis = useContext(ContextoSessao)?.perfis ?? [];
-  const administrador = perfis.includes('administrador');
-  return { editarEntidade: administrador, editarCadastros: administrador || perfis.includes('gestor') };
+  return permissoesDe(useContext(ContextoSessao));
 }

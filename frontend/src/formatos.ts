@@ -3,6 +3,9 @@ export const PERFIS: Record<string, string> = {
   administrador: 'Administrador',
   gestor: 'Gestor',
   atendente: 'Atendente',
+  auditor: 'Auditor',
+  encarregado: 'Encarregado de dados',
+  'rh-patrocinador': 'RH do patrocinador',
 };
 
 export const MODALIDADES: Record<string, string> = {
@@ -29,6 +32,71 @@ export const SITUACOES_INSCRICAO: Record<string, string> = {
   ASSISTIDO: 'Assistido',
   DESLIGADO: 'Desligado',
 };
+
+export const ACOES_AUDITORIA: Record<string, string> = {
+  CONSULTA: 'Consulta',
+  INCLUSAO: 'Inclusão',
+  ALTERACAO: 'Alteração',
+  EXCLUSAO: 'Exclusão',
+  IMPORTACAO: 'Importação',
+  ACESSO_NEGADO: 'Acesso negado',
+};
+
+export const RECURSOS_AUDITORIA: Record<string, string> = {
+  api: 'Sistema',
+  auditoria: 'Trilha de auditoria',
+  autorizacao: 'Autorização de acesso',
+  carga: 'Carga de participantes',
+  entidade: 'Entidade',
+  inscricao: 'Inscrição',
+  participante: 'Participante',
+  patrocinador: 'Patrocinador',
+  'pedido-titular': 'Pedido de titular',
+  plano: 'Plano',
+  'relatorio-titular': 'Relatório do titular',
+  tratamento: 'Tratamento de dados',
+};
+
+export const SITUACOES_CARGA: Record<string, string> = {
+  PROCESSANDO: 'Em processamento',
+  CONCLUIDA: 'Concluída',
+  INTERROMPIDA: 'Interrompida',
+};
+
+export const BASES_LEGAIS: Record<string, string> = {
+  CONSENTIMENTO: 'Consentimento',
+  OBRIGACAO_LEGAL: 'Obrigação legal ou regulatória',
+  POLITICA_PUBLICA: 'Política pública',
+  ESTUDO_POR_ORGAO_DE_PESQUISA: 'Estudo por órgão de pesquisa',
+  EXECUCAO_DE_CONTRATO: 'Execução de contrato',
+  EXERCICIO_DE_DIREITOS: 'Exercício de direitos em processo',
+  PROTECAO_DA_VIDA: 'Proteção da vida',
+  TUTELA_DA_SAUDE: 'Tutela da saúde',
+  LEGITIMO_INTERESSE: 'Legítimo interesse',
+  PROTECAO_DO_CREDITO: 'Proteção do crédito',
+};
+
+export const TIPOS_PEDIDO: Record<string, string> = {
+  CONFIRMACAO_OU_ACESSO: 'Confirmação ou acesso aos dados',
+  CORRECAO: 'Correção',
+  ANONIMIZACAO_BLOQUEIO_OU_ELIMINACAO: 'Anonimização, bloqueio ou eliminação',
+  PORTABILIDADE: 'Portabilidade',
+  INFORMACAO_DE_COMPARTILHAMENTO: 'Informação sobre compartilhamento',
+  INFORMACAO_SOBRE_CONSENTIMENTO: 'Informação sobre não consentir',
+  REVOGACAO_DO_CONSENTIMENTO: 'Revogação do consentimento',
+};
+
+export const SITUACOES_PEDIDO: Record<string, string> = {
+  ABERTO: 'Aberto',
+  EM_ANALISE: 'Em análise',
+  ATENDIDO: 'Atendido',
+  RECUSADO: 'Recusado',
+};
+
+/** Data e hora no fuso de Brasília, o mesmo usado pelo backend. */
+export function formatarMomento(momento: string): string {
+  return new Date(momento).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+}
 
 export function formatarCnpj(cnpj: string): string {
   return cnpj.replace(/^(.{2})(.{3})(.{3})(.{4})(.{2})$/, '$1.$2.$3/$4-$5');
