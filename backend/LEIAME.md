@@ -26,11 +26,15 @@ A aplicação responde em `http://localhost:8080`. A verificação de saúde é 
 | `/api/entidade` | Dados do fundo (um por ambiente) |
 | `/api/patrocinadores` | Patrocinadores e instituidores |
 | `/api/planos` | Planos, com `/{id}/regulamentos` e `/{id}/convenios` |
-| `/api/participantes` | Participantes, com `/{id}/inscricoes`; a pesquisa é `POST /api/participantes/pesquisa` |
+| `/api/participantes` | Participantes, com `/{id}/inscricoes` e `/{id}/dados-bancarios`; a pesquisa é `POST /api/participantes/pesquisa` |
+| `/api/cargas` | Importação de participantes, com `/{id}/reprocessamento` |
+| `/api/autorizacoes` | Restrição de usuários a planos e patrocinadores |
+| `/api/auditoria` | Consulta à trilha de auditoria |
+| `/api/privacidade` | `/tratamentos`, `/pedidos` e `/titulares/{id}/relatorio` (LGPD) |
 
 - Erros seguem o padrão `application/problem+json`; em dados inválidos, `campos` traz a mensagem de cada campo.
 - Nas alterações, envie a `versao` lida. Se outra pessoa tiver alterado o registro, a resposta é 409.
-- O CPF é sempre devolvido mascarado e nunca vai no endereço da requisição, para não aparecer em logs de acesso.
+- O CPF e os dados bancários são devolvidos mascarados, exceto no relatório do titular. O CPF nunca vai no endereço da requisição, para não aparecer em logs de acesso.
 
 ## Configuração
 
@@ -39,7 +43,16 @@ A aplicação responde em `http://localhost:8080`. A verificação de saúde é 
 | `BANCO_URL` | Endereço JDBC do PostgreSQL | `jdbc:postgresql://localhost:5432/sistema_crm_erp` |
 | `BANCO_USUARIO` | Usuário do banco | `aplicacao` |
 | `BANCO_SENHA` | Senha do banco | `aplicacao_local` |
+| `BANCO_MIGRACAO_USUARIO` | Dono das tabelas, usado só nas migrações; em produção, deve ser diferente de `BANCO_USUARIO` | `proprietario` |
+| `BANCO_MIGRACAO_SENHA` | Senha do dono das tabelas | `proprietario_local` |
+| `APLICACAO_CRIPTOGRAFIA_*` | Chaves de criptografia, obrigatórias (veja [Auditoria, criptografia e LGPD](../docs/auditoria-e-privacidade.md)) | Chaves públicas de `application-local.yml` |
 | `IDENTIDADE_EMISSOR` | Emissor dos tokens (realm do Keycloak do fundo) | `http://localhost:8180/realms/fundo-demonstracao` |
 | `CORS_ORIGENS` | Origens do frontend autorizadas | `http://localhost:5173` |
+| `CARGA_TAMANHO_MAXIMO` | Tamanho máximo do arquivo de carga | `20MB` |
+| `LOGS_FORMATO` | `ecs` grava os logs em JSON para o SIEM | Texto comum |
+| `CABECALHOS_ENCAMINHADOS` | `native` quando houver um balanceador à frente, para a auditoria gravar o endereço real | `none` |
+| `TELEMETRIA_ATIVA`, `TELEMETRIA_URL` | Envio de métricas e rastreamento a um coletor OpenTelemetry | `false`, `http://localhost:4318` |
 
-As migrações de banco ficam em `src/main/resources/db/migracao` e são aplicadas pelo Flyway na inicialização.
+O comando `spring-boot:run` usa o perfil `local`, com chaves de desenvolvimento que estão no repositório. Nunca ative esse perfil em homologação ou produção. Sem ele, a aplicação só inicia com as chaves configuradas.
+
+As migrações de banco ficam em `src/main/resources/db/migracao` (a migração 5, que cifra dados, é a classe `V5__Cifra_cpf_e_dados_bancarios`) e são aplicadas pelo Flyway na inicialização.

@@ -16,13 +16,29 @@ Se o diretório do fundo já exigir segundo fator, pedir outro código é redund
 
 ## Perfis
 
-| Perfil | Consulta | Altera planos, patrocinadores e participantes | Altera a entidade |
-| --- | --- | --- | --- |
-| `administrador` | Sim | Sim | Sim |
-| `gestor` | Sim | Sim | Não |
-| `atendente` | Sim | Não | Não |
+| Perfil | Pode ver | Pode alterar |
+| --- | --- | --- |
+| `administrador` | Tudo | Tudo, inclusive a entidade e as autorizações de acesso |
+| `gestor` | Estrutura do fundo e participantes | Planos, patrocinadores e participantes; envia cargas |
+| `atendente` | Estrutura do fundo e participantes | Nada |
+| `auditor` | Estrutura do fundo e trilha de auditoria, sem participantes | Nada |
+| `encarregado` | Estrutura do fundo, participantes e privacidade | Inventário de tratamentos e pedidos de titulares |
+| `rh-patrocinador` | Participantes do seu patrocinador, sem dados bancários | Nada |
 
-Quem não tem nenhum desses perfis consegue entrar, mas não acessa nenhum dado. A verificação é feita no backend a cada requisição. A restrição por plano e por patrocinador faz parte da fase 3.
+Quem não tem nenhum desses perfis consegue entrar, mas não acessa nenhum dado. A verificação é feita no backend a cada requisição.
+
+### Restrição por plano e patrocinador
+
+Na tela Acessos, o administrador autoriza um usuário a ver um plano, um patrocinador ou a combinação dos dois. Um usuário pode ter várias autorizações.
+
+- Quem tem autorizações vê somente as inscrições que elas permitem, e só os planos e patrocinadores correspondentes.
+- `rh-patrocinador` sem autorização não vê nenhum participante.
+- `gestor` e `atendente` sem autorização veem todo o fundo. Por isso, remover a última autorização de um usuário pede confirmação.
+- `administrador` e `encarregado` sempre veem todo o fundo.
+- Um gestor restrito altera os dados pessoais e as inscrições que pode ver, mas não cadastra pessoas, planos ou patrocinadores nem envia cargas.
+- O RH vê todas as inscrições do seu patrocinador, inclusive as de assistidos e desligados. Se o fundo quiser mostrar só os ativos, será preciso uma regra adicional.
+
+A autorização é ligada ao nome de usuário do Keycloak. Não reaproveite o nome de quem saiu para outra pessoa, e remova as autorizações no desligamento.
 
 No SSO, o perfil vem do grupo do usuário no diretório e é atualizado a cada login. Quem sai do grupo perde o perfil no login seguinte.
 
@@ -31,6 +47,9 @@ No SSO, o perfil vem do grupo do usuário no diretório e é atualizado a cada l
 | `PLATAFORMA-ADMINISTRADOR` | `administrador` |
 | `PLATAFORMA-GESTOR` | `gestor` |
 | `PLATAFORMA-ATENDENTE` | `atendente` |
+| `PLATAFORMA-AUDITOR` | `auditor` |
+| `PLATAFORMA-ENCARREGADO` | `encarregado` |
+| `PLATAFORMA-RH-PATROCINADOR` | `rh-patrocinador` |
 
 ## Ligar o diretório de um fundo
 

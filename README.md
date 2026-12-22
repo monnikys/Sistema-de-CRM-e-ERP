@@ -7,7 +7,9 @@ Plataforma SaaS de relacionamento e gestão para fundos de pensão (entidades fe
 - [Mapa de módulos](docs/mapa-de-modulos.md): módulos, prioridades (MVP, Fase 2 e Fase 3), ordem inicial e decisões registradas.
 - [Arquitetura técnica da etapa 1](docs/arquitetura-etapa-1.md): fundação SaaS com ambiente dedicado por fundo, segurança, integração e escolha do backend.
 - [Cronograma da etapa 1](docs/cronograma-etapa-1.md): fases, marcos, equipe sugerida, riscos e proposta de início do código.
-- [Identidade, SSO e segundo fator](docs/identidade-e-sso.md): formas de entrada, perfis e ligação com o diretório de cada fundo.
+- [Identidade, SSO e segundo fator](docs/identidade-e-sso.md): formas de entrada, perfis, restrição por plano e patrocinador e ligação com o diretório de cada fundo.
+- [Auditoria, criptografia e LGPD](docs/auditoria-e-privacidade.md): trilha de auditoria, envio ao SIEM, chaves e atendimento a titulares.
+- [Importação de participantes](docs/importacao-de-participantes.md): formato do arquivo e funcionamento das cargas.
 
 ## Estrutura do repositório
 

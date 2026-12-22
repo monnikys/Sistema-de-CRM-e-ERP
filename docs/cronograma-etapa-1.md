@@ -55,8 +55,9 @@ Cada fase termina em um marco verificável; o marco 4 libera a homologação com
 | --- | --- | --- |
 | 1. Fundação técnica | Padrões, esqueleto do backend e do frontend, ambiente local, compilação, testes e análise de dependências na esteira | Terraform da AWS, assinatura de imagens e ambientes de desenvolvimento e homologação (dependem de uma conta na AWS) |
 | 2. Identidade e estrutura | SSO por SAML e OpenID Connect, 2FA e cadastros, testados no ambiente local com um diretório simulado, um plano BD e um CD | Repetir o teste do marco 2 em homologação, quando o ambiente existir |
+| 3. Acesso, auditoria e LGPD | Perfis restritos por plano e patrocinador, trilha de auditoria, inventário, relatório e pedidos de titulares, criptografia e mascaramento, importação com painel de cargas, logs para o SIEM e telemetria; critérios do marco 3 verificados no ambiente local | Cópia da trilha em armazenamento imutável, chaves no KMS ou Key Vault e ligação com um SIEM real (dependem da conta de nuvem); anonimização e descarte por prazo de guarda (dependem dos prazos do fundo) |
 
-A criptografia do CPF no banco e a trilha de auditoria são da fase 3. Até lá, a plataforma só deve receber dados fictícios.
+Enquanto não houver ambiente de homologação com chaves próprias, a plataforma só deve receber dados fictícios.
 
 ## Equipe sugerida
 
