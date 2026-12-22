@@ -1,0 +1,60 @@
+{
+  "realm": "fundo-demonstracao",
+  "displayName": "Fundo de Demonstração",
+  "enabled": true,
+  "sslRequired": "external",
+  "loginWithEmailAllowed": true,
+  "bruteForceProtected": true,
+  "internationalizationEnabled": true,
+  "supportedLocales": ["pt-BR"],
+  "defaultLocale": "pt-BR",
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 36000,
+  "roles": {
+    "realm": [
+      { "name": "administrador", "description": "Administração da plataforma no fundo" },
+      { "name": "gestor", "description": "Gestão de planos, patrocinadores e participantes" },
+      { "name": "atendente", "description": "Atendimento a participantes" }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "frontend-web",
+      "name": "Interface web da equipe do fundo",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "redirectUris": ["http://localhost:5173/*"],
+      "webOrigins": ["http://localhost:5173"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:5173/*"
+      }
+    }
+  ],
+  "users": [
+    {
+      "username": "gestora.teste",
+      "email": "gestora.teste@exemplo.com.br",
+      "emailVerified": true,
+      "firstName": "Gestora",
+      "lastName": "de Teste",
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "senha-local", "temporary": false }],
+      "realmRoles": ["default-roles-fundo-demonstracao", "gestor"]
+    },
+    {
+      "username": "atendente.teste",
+      "email": "atendente.teste@exemplo.com.br",
+      "emailVerified": true,
+      "firstName": "Atendente",
+      "lastName": "de Teste",
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "senha-local", "temporary": false }],
+      "realmRoles": ["default-roles-fundo-demonstracao", "atendente"]
+    }
+  ]
+}

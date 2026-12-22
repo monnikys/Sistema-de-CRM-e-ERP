@@ -1,0 +1,47 @@
+# Ambiente local de desenvolvimento: PostgreSQL e Keycloak.
+# Uso exclusivo em máquinas de desenvolvimento; as senhas abaixo são apenas locais.
+name: sistema-crm-erp
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: sistema_crm_erp
+      POSTGRES_USER: aplicacao
+      POSTGRES_PASSWORD: aplicacao_local
+      KEYCLOAK_BANCO_SENHA: keycloak_local
+    ports:
+      - "5432:5432"
+    volumes:
+      - dados-postgres:/var/lib/postgresql
+      # Cria o banco separado usado pelo Keycloak na primeira inicialização.
+      - ./postgres/inicializacao.sh:/docker-entrypoint-initdb.d/inicializacao.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aplicacao -d sistema_crm_erp"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin_local
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: keycloak_local
+      KC_HTTP_PORT: "8180"
+      KC_HEALTH_ENABLED: "true"
+    ports:
+      - "8180:8180"
+    volumes:
+      # Realm de demonstração com cliente do frontend e usuários fictícios.
+      - ./keycloak/fundo-demonstracao.json:/opt/keycloak/data/import/fundo-demonstracao.json:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  dados-postgres:
