@@ -49,6 +49,15 @@ Cada fase termina em um marco verificável; o marco 4 libera a homologação com
 | 3. Acesso, auditoria e LGPD | Perfis restritos por plano e patrocinador; trilha de auditoria imutável; módulo de LGPD; criptografia e mascaramento de CPF e dados bancários; importação de arquivos com painel de cargas; observabilidade e envio ao SIEM | RH de um patrocinador vê só seus empregados; toda consulta a CPF gera registro; arquivo de participantes de teste importado |
 | 4. Paridade e prontidão | Terraform do Azure (AKS, PostgreSQL, Key Vault); implantação na conta de nuvem do fundo; Argo CD com homologação pelo fundo; backup e restauração testados; teste de intrusão independente e correções; pacote de due diligence | Mesmo pacote implantado na AWS e no Azure; teste de intrusão sem falhas críticas abertas |
 
+### Situação em 22/12/2026
+
+| Fase | Pronto no repositório | Pendente |
+| --- | --- | --- |
+| 1. Fundação técnica | Padrões, esqueleto do backend e do frontend, ambiente local, compilação, testes e análise de dependências na esteira | Terraform da AWS, assinatura de imagens e ambientes de desenvolvimento e homologação (dependem de uma conta na AWS) |
+| 2. Identidade e estrutura | SSO por SAML e OpenID Connect, 2FA e cadastros, testados no ambiente local com um diretório simulado, um plano BD e um CD | Repetir o teste do marco 2 em homologação, quando o ambiente existir |
+
+A criptografia do CPF no banco e a trilha de auditoria são da fase 3. Até lá, a plataforma só deve receber dados fictícios.
+
 ## Equipe sugerida
 
 | Papel | Dedicação | Responsabilidade principal |
