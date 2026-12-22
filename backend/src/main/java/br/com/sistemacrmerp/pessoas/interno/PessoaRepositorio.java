@@ -13,6 +13,8 @@ interface PessoaRepositorio extends JpaRepository<Pessoa, UUID>, JpaSpecificatio
 
     boolean existsByCpfIndice(String cpfIndice);
 
+    Optional<Pessoa> findByCpfIndice(String cpfIndice);
+
     @Lock(LockModeType.OPTIMISTIC_FORCE_INCREMENT)
     @Query("select p from Pessoa p where p.id = :id")
     Optional<Pessoa> buscarParaAlterarInscricoes(UUID id);

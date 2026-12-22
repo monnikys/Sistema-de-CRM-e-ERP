@@ -47,8 +47,8 @@ class ConfiguracaoSeguranca {
                         .requestMatchers(HttpMethod.GET, "/api/entidade", "/api/planos/**", "/api/patrocinadores")
                         .hasAnyRole(ESTRUTURA)
                         .requestMatchers("/api/entidade").hasRole("administrador")
-                        .requestMatchers("/api/planos/**", "/api/patrocinadores/**", "/api/participantes/**")
-                        .hasAnyRole(ESCRITA)
+                        .requestMatchers("/api/planos/**", "/api/patrocinadores/**", "/api/participantes/**",
+                                "/api/cargas/**").hasAnyRole(ESCRITA)
                         // Rotas novas ficam fechadas até receberem uma regra própria.
                         .requestMatchers("/api/**").denyAll()
                         .anyRequest().authenticated())

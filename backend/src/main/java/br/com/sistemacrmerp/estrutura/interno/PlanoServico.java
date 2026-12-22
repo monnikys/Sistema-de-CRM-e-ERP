@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 import br.com.sistemacrmerp.acesso.ControleAcesso;
@@ -222,6 +223,18 @@ class PlanoServico implements ConsultaEstrutura {
     public String nomePatrocinador(UUID id) {
         return patrocinadores.findById(id)
                 .orElseThrow(() -> new NaoEncontradoExcecao("Patrocinador não encontrado.")).razaoSocial;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<UUID> planoPorCnpb(String cnpb) {
+        return planos.findByCnpb(cnpb.replaceAll("\\D", "")).map(plano -> plano.id);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<UUID> patrocinadorPorCnpj(String cnpj) {
+        return patrocinadores.findByCnpj(Cnpj.normalizar(cnpj)).map(patrocinador -> patrocinador.id);
     }
 
     private Plano paraAlterarVinculos(UUID id) {

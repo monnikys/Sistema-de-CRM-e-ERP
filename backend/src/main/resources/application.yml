@@ -15,6 +15,11 @@ spring:
     # Mensagens de validação sempre em português, qualquer que seja o navegador.
     locale: pt_BR
     locale-resolver: fixed
+  servlet:
+    multipart:
+      # Tamanho máximo do arquivo de uma carga de participantes.
+      max-file-size: ${CARGA_TAMANHO_MAXIMO:20MB}
+      max-request-size: ${CARGA_TAMANHO_MAXIMO:20MB}
   jpa:
     open-in-view: false
     hibernate:

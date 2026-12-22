@@ -16,6 +16,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 /**
@@ -64,6 +65,13 @@ class TratadorErros extends ResponseEntityExceptionHandler {
             HttpHeaders cabecalhos, HttpStatusCode situacao, WebRequest requisicao) {
         return ResponseEntity.badRequest().body(problema(HttpStatus.BAD_REQUEST, "Dados inválidos",
                 "O conteúdo enviado não está no formato esperado."));
+    }
+
+    @Override
+    protected ResponseEntity<Object> handleMaxUploadSizeExceededException(MaxUploadSizeExceededException excecao,
+            HttpHeaders cabecalhos, HttpStatusCode situacao, WebRequest requisicao) {
+        return ResponseEntity.status(HttpStatus.CONTENT_TOO_LARGE).body(problema(HttpStatus.CONTENT_TOO_LARGE,
+                "Arquivo muito grande", "O arquivo passa do tamanho máximo. Divida-o em partes menores."));
     }
 
     private static ProblemDetail problema(HttpStatus situacao, String titulo, String detalhe) {

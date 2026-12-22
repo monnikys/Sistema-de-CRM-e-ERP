@@ -170,7 +170,8 @@ class ParticipanteServico {
         trilha.registrar(acao, "participante", pessoa.id, List.of(pessoa.id), detalhes);
     }
 
-    private void preencher(Inscricao inscricao, InscricaoEntrada dados) {
+    /** Aplica à inscrição os dados informados, depois de conferir as regras do plano e a matrícula. */
+    public void preencher(Inscricao inscricao, InscricaoEntrada dados) {
         if (!dados.dataInscricao().equals(inscricao.dataInscricao)) {
             estrutura.verificarInscricaoPermitida(dados.planoId(), dados.patrocinadorId(), dados.dataInscricao());
         }
