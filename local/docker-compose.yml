@@ -39,6 +39,8 @@ services:
     volumes:
       # Realm de demonstração com cliente do frontend e usuários fictícios.
       - ./keycloak/fundo-demonstracao.json:/opt/keycloak/data/import/fundo-demonstracao.json:ro
+      # Realm que simula o diretório corporativo do fundo, para testar o SSO.
+      - ./keycloak/diretorio-demonstracao.json:/opt/keycloak/data/import/diretorio-demonstracao.json:ro
     depends_on:
       postgres:
         condition: service_healthy

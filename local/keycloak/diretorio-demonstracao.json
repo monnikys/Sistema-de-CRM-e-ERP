@@ -1,0 +1,156 @@
+{
+  "realm": "diretorio-demonstracao",
+  "displayName": "Diretório corporativo de demonstração",
+  "enabled": true,
+  "sslRequired": "external",
+  "internationalizationEnabled": true,
+  "supportedLocales": [
+    "pt-BR"
+  ],
+  "defaultLocale": "pt-BR",
+  "groups": [
+    {
+      "name": "PLATAFORMA-ADMINISTRADOR"
+    },
+    {
+      "name": "PLATAFORMA-GESTOR"
+    },
+    {
+      "name": "PLATAFORMA-ATENDENTE"
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "plataforma-crm-erp",
+      "name": "Plataforma do fundo (OpenID Connect)",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "segredo-local",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "http://localhost:8180/realms/fundo-demonstracao/broker/diretorio-oidc/endpoint"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:8180/realms/fundo-demonstracao/broker/diretorio-oidc/endpoint/logout_response"
+      },
+      "protocolMappers": [
+        {
+          "name": "grupos",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {
+            "claim.name": "grupos",
+            "full.path": "false",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "http://localhost:8180/realms/fundo-demonstracao",
+      "name": "Plataforma do fundo (SAML)",
+      "protocol": "saml",
+      "enabled": true,
+      "frontchannelLogout": true,
+      "redirectUris": [
+        "http://localhost:8180/realms/fundo-demonstracao/broker/diretorio-saml/endpoint"
+      ],
+      "attributes": {
+        "saml.server.signature": "true",
+        "saml.assertion.signature": "true",
+        "saml.client.signature": "false",
+        "saml.force.post.binding": "true",
+        "saml.authnstatement": "true",
+        "saml.signature.algorithm": "RSA_SHA256",
+        "saml_name_id_format": "username",
+        "saml_assertion_consumer_url_post": "http://localhost:8180/realms/fundo-demonstracao/broker/diretorio-saml/endpoint",
+        "saml_single_logout_service_url_post": "http://localhost:8180/realms/fundo-demonstracao/broker/diretorio-saml/endpoint"
+      },
+      "protocolMappers": [
+        {
+          "name": "grupos",
+          "protocol": "saml",
+          "protocolMapper": "saml-group-membership-mapper",
+          "config": {
+            "attribute.name": "grupos",
+            "attribute.nameformat": "Basic",
+            "single": "true",
+            "full.path": "false"
+          }
+        },
+        {
+          "name": "email",
+          "protocol": "saml",
+          "protocolMapper": "saml-user-property-mapper",
+          "config": {
+            "user.attribute": "email",
+            "attribute.name": "email",
+            "attribute.nameformat": "Basic"
+          }
+        },
+        {
+          "name": "firstName",
+          "protocol": "saml",
+          "protocolMapper": "saml-user-property-mapper",
+          "config": {
+            "user.attribute": "firstName",
+            "attribute.name": "firstName",
+            "attribute.nameformat": "Basic"
+          }
+        },
+        {
+          "name": "lastName",
+          "protocol": "saml",
+          "protocolMapper": "saml-user-property-mapper",
+          "config": {
+            "user.attribute": "lastName",
+            "attribute.name": "lastName",
+            "attribute.nameformat": "Basic"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "helena.diretorio",
+      "email": "helena.diretorio@fundo.exemplo.com.br",
+      "emailVerified": true,
+      "firstName": "Helena",
+      "lastName": "do Diretório",
+      "enabled": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "senha-local",
+          "temporary": false
+        }
+      ],
+      "groups": [
+        "/PLATAFORMA-GESTOR"
+      ]
+    },
+    {
+      "username": "rui.diretorio",
+      "email": "rui.diretorio@fundo.exemplo.com.br",
+      "emailVerified": true,
+      "firstName": "Rui",
+      "lastName": "do Diretório",
+      "enabled": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "senha-local",
+          "temporary": false
+        }
+      ],
+      "groups": [
+        "/PLATAFORMA-ATENDENTE"
+      ]
+    }
+  ]
+}
