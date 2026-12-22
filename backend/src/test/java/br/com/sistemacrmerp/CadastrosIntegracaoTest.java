@@ -148,14 +148,31 @@ class CadastrosIntegracaoTest extends TesteIntegracao {
     }
 
     @Test
-    void erroDeDuplicidadeNoBancoNaoExpoeCpf() {
+    void erroDeDuplicidadeNoBancoNaoExpoeValores() {
         criarParticipante();
+        String indice = jdbc.queryForObject("SELECT cpf_indice FROM pessoa", String.class);
         assertThatExceptionOfType(DataIntegrityViolationException.class).isThrownBy(() -> jdbc.update("""
-                INSERT INTO pessoa (id, cpf, nome, data_nascimento, versao)
-                VALUES (?, '52998224725', 'Outra', DATE '1980-01-01', 0)
-                """, UUID.randomUUID()))
+                INSERT INTO pessoa (id, cpf_cifrado, cpf_indice, nome, data_nascimento, versao)
+                VALUES (?, 'x', ?, 'Outra', DATE '1980-01-01', 0)
+                """, UUID.randomUUID(), indice))
                 .satisfies(excecao -> assertThat(excecao.getMostSpecificCause().getMessage())
-                        .doesNotContain("52998224725"));
+                        .doesNotContain(indice));
+    }
+
+    @Test
+    void cifraCpfEDadosBancariosNoBancoEMascaraNaApi() {
+        String pessoa = criarParticipante();
+        String corpo = "{\"banco\": \"001\", \"agencia\": \"1234-5\", \"conta\": \"98765-X\", \"versao\": 0}";
+        String caminho = "/api/participantes/" + pessoa;
+        assertThat(chamar("atendente", HttpMethod.PUT, caminho + "/dados-bancarios", corpo)).hasStatus(403);
+        assertThat(chamar("gestor", HttpMethod.PUT, caminho + "/dados-bancarios", corpo)).hasStatusOk();
+
+        assertThat(chamar("atendente", HttpMethod.GET, caminho, null)).bodyJson().isLenientlyEqualTo("""
+                {"cpf": "***.982.247-**",
+                 "dadosBancarios": {"banco": "001", "agencia": "****-5", "conta": "*****-X"}}
+                """);
+        String linha = jdbc.queryForObject("SELECT row_to_json(p)::text FROM pessoa p", String.class);
+        assertThat(linha).contains("teste1:").doesNotContain("52998224725", "1234-5", "98765");
     }
 
     private static String patrocinadorJson(String razaoSocial, int versao) {

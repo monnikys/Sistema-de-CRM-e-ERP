@@ -20,8 +20,8 @@ final class FiltroPessoas {
     private FiltroPessoas() {
     }
 
-    static Specification<Pessoa> porCpf(String cpf) {
-        return (pessoa, consulta, criterios) -> criterios.equal(pessoa.get("cpf"), cpf);
+    static Specification<Pessoa> porCpf(String cpfIndice) {
+        return (pessoa, consulta, criterios) -> criterios.equal(pessoa.get("cpfIndice"), cpfIndice);
     }
 
     static Specification<Pessoa> porNome(String parte) {

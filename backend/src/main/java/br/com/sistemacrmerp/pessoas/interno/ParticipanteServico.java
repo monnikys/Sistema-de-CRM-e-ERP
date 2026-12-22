@@ -2,6 +2,7 @@ package br.com.sistemacrmerp.pessoas.interno;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -11,11 +12,14 @@ import br.com.sistemacrmerp.acesso.Escopo;
 import br.com.sistemacrmerp.auditoria.Acao;
 import br.com.sistemacrmerp.auditoria.Diferencas;
 import br.com.sistemacrmerp.auditoria.TrilhaAuditoria;
+import br.com.sistemacrmerp.comum.Cifrador;
 import br.com.sistemacrmerp.comum.ConflitoExcecao;
 import br.com.sistemacrmerp.comum.NaoEncontradoExcecao;
 import br.com.sistemacrmerp.comum.Pagina;
 import br.com.sistemacrmerp.comum.RegraNegocioExcecao;
 import br.com.sistemacrmerp.estrutura.ConsultaEstrutura;
+import br.com.sistemacrmerp.pessoas.interno.PessoasDados.DadosBancariosEntrada;
+import br.com.sistemacrmerp.pessoas.interno.PessoasDados.DadosBancariosSaida;
 import br.com.sistemacrmerp.pessoas.interno.PessoasDados.InscricaoEntrada;
 import br.com.sistemacrmerp.pessoas.interno.PessoasDados.InscricaoSaida;
 import br.com.sistemacrmerp.pessoas.interno.PessoasDados.ParticipanteAlteracao;
@@ -43,13 +47,15 @@ class ParticipanteServico {
     private final ConsultaEstrutura estrutura;
     private final ControleAcesso acesso;
     private final TrilhaAuditoria trilha;
+    private final Cifrador cifrador;
 
     ParticipanteServico(PessoaRepositorio pessoas, ConsultaEstrutura estrutura, ControleAcesso acesso,
-            TrilhaAuditoria trilha) {
+            TrilhaAuditoria trilha, Cifrador cifrador) {
         this.pessoas = pessoas;
         this.estrutura = estrutura;
         this.acesso = acesso;
         this.trilha = trilha;
+        this.cifrador = cifrador;
     }
 
     public Pagina<ParticipanteResumo> pesquisar(PesquisaEntrada pesquisa) {
@@ -58,7 +64,7 @@ class ParticipanteServico {
         int numero = pesquisa.pagina() == null ? 0 : pesquisa.pagina();
         Escopo escopo = acesso.escopoAtual();
         Page<Pessoa> pagina = pessoas.findAll(
-                (porCpf ? FiltroPessoas.porCpf(Cpf.normalizar(texto)) : FiltroPessoas.porNome(texto))
+                (porCpf ? FiltroPessoas.porCpf(indice(Cpf.normalizar(texto))) : FiltroPessoas.porNome(texto))
                         .and(FiltroPessoas.comInscricao(pesquisa.planoId(), escopo)),
                 PageRequest.of(numero, TAMANHO_PAGINA, Sort.by("nome", "id")));
         List<ParticipanteResumo> itens = pagina.stream()
@@ -84,12 +90,13 @@ class ParticipanteServico {
     public ParticipanteSaida criar(ParticipanteEntrada dados) {
         acesso.exigirAcessoTotal("participante");
         String cpf = Cpf.normalizar(dados.cpf());
-        if (pessoas.existsByCpf(cpf)) {
+        if (pessoas.existsByCpfIndice(indice(cpf))) {
             throw new ConflitoExcecao(
                     "Já existe uma pessoa com este CPF. Pesquise pelo CPF e inclua a nova inscrição no cadastro dela.");
         }
         Pessoa pessoa = new Pessoa();
         pessoa.cpf = cpf;
+        pessoa.cpfIndice = indice(cpf);
         pessoa.nome = dados.nome().strip();
         pessoa.dataNascimento = dados.dataNascimento();
         pessoa.email = vazioParaNulo(dados.email());
@@ -110,6 +117,17 @@ class ParticipanteServico {
         ParticipanteSaida depois = saida(pessoas.saveAndFlush(pessoa));
         auditar(Acao.ALTERACAO, pessoa, Map.of("campos", Diferencas.campos(antes, depois)));
         return depois;
+    }
+
+    public ParticipanteSaida alterarDadosBancarios(UUID id, DadosBancariosEntrada dados) {
+        Pessoa pessoa = noEscopo(pessoas.findById(id), id);
+        ConflitoExcecao.verificarVersao(pessoa.versao, dados.versao());
+        pessoa.banco = dados.banco();
+        pessoa.agencia = dados.agencia().toUpperCase(Locale.ROOT);
+        pessoa.conta = dados.conta().toUpperCase(Locale.ROOT);
+        pessoas.saveAndFlush(pessoa);
+        auditar(Acao.ALTERACAO, pessoa, Map.of("campos", List.of("dadosBancarios")));
+        return saida(pessoa);
     }
 
     public ParticipanteSaida incluirInscricao(UUID pessoaId, InscricaoEntrada dados) {
@@ -199,7 +217,25 @@ class ParticipanteServico {
                         inscricao.matricula, inscricao.situacao, inscricao.dataInscricao))
                 .toList();
         return new ParticipanteSaida(pessoa.id, Cpf.mascarar(pessoa.cpf), pessoa.nome, pessoa.dataNascimento,
-                pessoa.email, pessoa.telefone, pessoa.versao, inscricoes);
+                pessoa.email, pessoa.telefone, dadosBancarios(pessoa), pessoa.versao, inscricoes);
+    }
+
+    /** O RH do patrocinador não recebe dados bancários, que são usados só pelo fundo. */
+    private DadosBancariosSaida dadosBancarios(Pessoa pessoa) {
+        if (pessoa.banco == null || !acesso.possuiPerfil("administrador", "gestor", "atendente", "encarregado")) {
+            return null;
+        }
+        return new DadosBancariosSaida(pessoa.banco, mascararFim(pessoa.agencia), mascararFim(pessoa.conta));
+    }
+
+    /** Mantém visíveis apenas os dois últimos caracteres. */
+    private static String mascararFim(String valor) {
+        int visiveis = Math.min(2, valor.length() - 1);
+        return "*".repeat(valor.length() - visiveis) + valor.substring(valor.length() - visiveis);
+    }
+
+    private String indice(String cpf) {
+        return cifrador.indice(ColunasCifradas.CPF, cpf);
     }
 
     private static NaoEncontradoExcecao naoEncontrado() {

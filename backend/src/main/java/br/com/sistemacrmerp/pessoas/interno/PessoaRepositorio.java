@@ -11,7 +11,7 @@ import org.springframework.data.jpa.repository.Query;
 
 interface PessoaRepositorio extends JpaRepository<Pessoa, UUID>, JpaSpecificationExecutor<Pessoa> {
 
-    boolean existsByCpf(String cpf);
+    boolean existsByCpfIndice(String cpfIndice);
 
     @Lock(LockModeType.OPTIMISTIC_FORCE_INCREMENT)
     @Query("select p from Pessoa p where p.id = :id")

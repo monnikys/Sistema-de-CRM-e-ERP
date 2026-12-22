@@ -4,3 +4,10 @@ spring:
     placeholders:
       # Usuário padrão do PostgreSQL em contêiner dos testes.
       usuarioAplicacao: test
+
+aplicacao:
+  criptografia:
+    chave-atual: teste1
+    chaves:
+      teste1: dGVzdGUtdGVzdGUtdGVzdGUtdGVzdGUtdGVzdGUtMDE=
+    chave-indice: dGVzdGUtdGVzdGUtdGVzdGUtdGVzdGUtaW5kaWNlLTI=

@@ -6,6 +6,8 @@ import java.util.List;
 import java.util.UUID;
 
 import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
@@ -23,11 +25,24 @@ class Pessoa {
     @Id
     @GeneratedValue
     UUID id;
+    /** Cifrado no banco. Ao definir o CPF, defina também {@link #cpfIndice}. */
+    @Convert(converter = ColunasCifradas.ColunaCpf.class)
+    @Column(name = "cpf_cifrado")
     String cpf;
+    /** Resumo do CPF com chave própria, usado na pesquisa e para impedir duplicidade. */
+    String cpfIndice;
     String nome;
     LocalDate dataNascimento;
     String email;
     String telefone;
+    /** Código do banco com três dígitos; nulo quando não há dados bancários. */
+    String banco;
+    @Convert(converter = ColunasCifradas.ColunaAgencia.class)
+    @Column(name = "agencia_cifrada")
+    String agencia;
+    @Convert(converter = ColunasCifradas.ColunaConta.class)
+    @Column(name = "conta_cifrada")
+    String conta;
     @Version
     long versao;
 

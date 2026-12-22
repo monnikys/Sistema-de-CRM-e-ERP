@@ -43,6 +43,10 @@ class AcessoIntegracaoTest extends TesteIntegracao {
         assertThat(chamar(RH, HttpMethod.POST, "/api/participantes/pesquisa", "{}"))
                 .as("sem autorização cadastrada").bodyJson().extractingPath("$.total").isEqualTo(0);
         autorizar("rh.alfa", null, alfa);
+        assertThat(chamar("gestor", HttpMethod.PUT, "/api/participantes/" + empregadaAlfa + "/dados-bancarios", """
+                {"banco": "001", "agencia": "1234", "conta": "98765-4", "versao": %d}
+                """.formatted(jdbc.queryForObject("SELECT versao FROM pessoa WHERE nome = 'Ana Souza'", Long.class))))
+                .hasStatusOk();
 
         assertThat(chamar(RH, HttpMethod.POST, "/api/participantes/pesquisa", "{\"texto\": \"souza\"}"))
                 .bodyJson().isLenientlyEqualTo("""
@@ -56,6 +60,8 @@ class AcessoIntegracaoTest extends TesteIntegracao {
                 .bodyJson().extractingPath("$.total").isEqualTo(0);
         assertThat(chamar(RH, HttpMethod.GET, "/api/participantes/" + empregadaAlfa, null)).hasStatusOk()
                 .bodyJson().extractingPath("$.inscricoes[*].matricula").asArray().containsExactly("1");
+        assertThat(chamar(RH, HttpMethod.GET, "/api/participantes/" + empregadaAlfa, null))
+                .as("dados bancários").bodyJson().extractingPath("$.dadosBancarios").isNull();
 
         assertThat(chamar(RH, HttpMethod.GET, "/api/participantes/" + empregadoBeta, null)).hasStatus(404);
         assertThat(ultimaNegativa()).contains(empregadoBeta, "RH.Alfa".toLowerCase());

@@ -1,0 +1,8 @@
+# Chaves de uso exclusivo em máquinas de desenvolvimento, com dados fictícios. São públicas:
+# nunca as use em homologação ou produção (veja "Configuração" em ../../../LEIAME.md).
+aplicacao:
+  criptografia:
+    chave-atual: local1
+    chaves:
+      local1: AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=
+    chave-indice: ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8=

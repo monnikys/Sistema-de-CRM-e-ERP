@@ -3,6 +3,7 @@ package br.com.sistemacrmerp.pessoas.interno;
 import java.util.UUID;
 
 import br.com.sistemacrmerp.comum.Pagina;
+import br.com.sistemacrmerp.pessoas.interno.PessoasDados.DadosBancariosEntrada;
 import br.com.sistemacrmerp.pessoas.interno.PessoasDados.InscricaoEntrada;
 import br.com.sistemacrmerp.pessoas.interno.PessoasDados.ParticipanteAlteracao;
 import br.com.sistemacrmerp.pessoas.interno.PessoasDados.ParticipanteEntrada;
@@ -49,6 +50,11 @@ class ParticipanteControlador {
     @PutMapping("/{id}")
     ParticipanteSaida alterar(@PathVariable UUID id, @Valid @RequestBody ParticipanteAlteracao dados) {
         return servico.alterar(id, dados);
+    }
+
+    @PutMapping("/{id}/dados-bancarios")
+    ParticipanteSaida alterarDadosBancarios(@PathVariable UUID id, @Valid @RequestBody DadosBancariosEntrada dados) {
+        return servico.alterarDadosBancarios(id, dados);
     }
 
     @PostMapping("/{id}/inscricoes")
