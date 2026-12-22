@@ -1,0 +1,38 @@
+# Configuração padrão do backend. Os valores locais podem ser substituídos por
+# variáveis de ambiente em homologação e produção.
+spring:
+  application:
+    name: sistema-crm-erp
+  datasource:
+    url: ${BANCO_URL:jdbc:postgresql://localhost:5432/sistema_crm_erp}
+    username: ${BANCO_USUARIO:aplicacao}
+    password: ${BANCO_SENHA:aplicacao_local}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    locations: classpath:db/migracao
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${IDENTIDADE_EMISSOR:http://localhost:8180/realms/fundo-demonstracao}
+
+aplicacao:
+  cors:
+    origens-permitidas: ${CORS_ORIGENS:http://localhost:5173}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+server:
+  error:
+    include-stacktrace: never
