@@ -1,0 +1,35 @@
+-- Fundo fictício para desenvolvimento: um plano BD fechado, um plano CD ativo e dois participantes.
+-- Todos os nomes e números são inventados. Use apenas em um banco local vazio (veja LEIAME.md).
+BEGIN;
+
+INSERT INTO entidade (id, cnpj, razao_social, sigla, versao) VALUES
+    ('00000000-0000-4000-8000-000000000001', '11222333000181', 'Fundo de Pensão Exemplo', 'FPE', 0);
+
+INSERT INTO patrocinador (id, cnpj, razao_social, tipo, versao) VALUES
+    ('00000000-0000-4000-8000-000000000011', '12ABC34501DE35', 'Empresa Patrocinadora Exemplo', 'PATROCINADOR', 0);
+
+INSERT INTO plano (id, cnpb, nome, modalidade, situacao, data_inicio, data_fechamento, versao) VALUES
+    ('00000000-0000-4000-8000-000000000021', '1990000111', 'Plano BD Exemplo', 'BD',
+     'FECHADO_A_NOVAS_ADESOES', '1990-01-01', '2005-12-31', 0),
+    ('00000000-0000-4000-8000-000000000022', '2006000222', 'Plano CD Exemplo', 'CD',
+     'ATIVO', '2006-01-01', NULL, 0);
+
+INSERT INTO regulamento (id, plano_id, identificacao, inicio_vigencia) VALUES
+    ('00000000-0000-4000-8000-000000000031', '00000000-0000-4000-8000-000000000021', 'Regulamento original', '1990-01-01'),
+    ('00000000-0000-4000-8000-000000000032', '00000000-0000-4000-8000-000000000021', 'Alteração de 2020', '2020-01-01'),
+    ('00000000-0000-4000-8000-000000000033', '00000000-0000-4000-8000-000000000022', 'Regulamento original', '2006-01-01');
+
+INSERT INTO convenio_adesao (id, plano_id, patrocinador_id, data_inicio) VALUES
+    ('00000000-0000-4000-8000-000000000041', '00000000-0000-4000-8000-000000000021', '00000000-0000-4000-8000-000000000011', '1990-01-01'),
+    ('00000000-0000-4000-8000-000000000042', '00000000-0000-4000-8000-000000000022', '00000000-0000-4000-8000-000000000011', '2006-01-01');
+
+INSERT INTO pessoa (id, cpf, nome, data_nascimento, versao) VALUES
+    ('00000000-0000-4000-8000-000000000051', '52998224725', 'Participante Fictícia Um', '1950-05-10', 0),
+    ('00000000-0000-4000-8000-000000000052', '11144477735', 'Participante Fictício Dois', '1985-08-20', 0);
+
+INSERT INTO inscricao (id, pessoa_id, plano_id, patrocinador_id, matricula, situacao, data_inscricao) VALUES
+    ('00000000-0000-4000-8000-000000000061', '00000000-0000-4000-8000-000000000051', '00000000-0000-4000-8000-000000000021', '00000000-0000-4000-8000-000000000011', '1001', 'ASSISTIDO', '1995-03-01'),
+    ('00000000-0000-4000-8000-000000000062', '00000000-0000-4000-8000-000000000051', '00000000-0000-4000-8000-000000000022', '00000000-0000-4000-8000-000000000011', '1001', 'ATIVO', '2010-03-01'),
+    ('00000000-0000-4000-8000-000000000063', '00000000-0000-4000-8000-000000000052', '00000000-0000-4000-8000-000000000022', '00000000-0000-4000-8000-000000000011', '2002', 'ATIVO', '2012-07-01');
+
+COMMIT;
