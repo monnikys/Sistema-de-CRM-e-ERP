@@ -7,6 +7,14 @@ spring:
     url: ${BANCO_URL:jdbc:postgresql://localhost:5432/sistema_crm_erp}
     username: ${BANCO_USUARIO:aplicacao}
     password: ${BANCO_SENHA:aplicacao_local}
+    hikari:
+      data-source-properties:
+        # Sem isto, um erro de duplicidade gravaria o CPF no log.
+        logServerErrorDetail: false
+  web:
+    # Mensagens de validação sempre em português, qualquer que seja o navegador.
+    locale: pt_BR
+    locale-resolver: fixed
   jpa:
     open-in-view: false
     hibernate:

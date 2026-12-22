@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -23,11 +24,20 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 @Configuration
 class ConfiguracaoSeguranca {
 
+    private static final String[] LEITURA = {"administrador", "gestor", "atendente"};
+    private static final String[] ESCRITA = {"administrador", "gestor"};
+
     @Bean
     SecurityFilterChain cadeiaDeSeguranca(HttpSecurity http) throws Exception {
         http
                 .authorizeHttpRequests(regras -> regras
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
+                        .requestMatchers("/api/sessao").authenticated()
+                        // A pesquisa usa POST para não expor o CPF no endereço, mas é uma leitura.
+                        .requestMatchers(HttpMethod.POST, "/api/participantes/pesquisa").hasAnyRole(LEITURA)
+                        .requestMatchers(HttpMethod.GET, "/api/**").hasAnyRole(LEITURA)
+                        .requestMatchers("/api/entidade").hasRole("administrador")
+                        .requestMatchers("/api/**").hasAnyRole(ESCRITA)
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(servidor -> servidor
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(conversorAutenticacao())))

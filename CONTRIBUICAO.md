@@ -33,6 +33,7 @@ O backend é um monólito modular. Cada módulo é um pacote direto de `br.com.s
 | `acesso` | Perfis, permissões e restrição por plano e patrocinador |
 | `auditoria` | Trilha de auditoria somente de inserção |
 | `privacidade` | LGPD: inventário de dados, relatórios e pedidos de titulares |
+| `comum` | Tratamento de erros, relógio e tipos compartilhados, sem regra de negócio |
 | `integracao` | Importação de arquivos e conectores com o sistema atual do fundo |
 
 Regras:
