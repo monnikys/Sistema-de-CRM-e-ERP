@@ -15,7 +15,10 @@
     "realm": [
       { "name": "administrador", "description": "Administração da plataforma no fundo" },
       { "name": "gestor", "description": "Gestão de planos, patrocinadores e participantes" },
-      { "name": "atendente", "description": "Atendimento a participantes" }
+      { "name": "atendente", "description": "Atendimento a participantes" },
+      { "name": "auditor", "description": "Consulta à trilha de auditoria, sem acesso a participantes" },
+      { "name": "encarregado", "description": "Encarregado pelo tratamento de dados pessoais (LGPD)" },
+      { "name": "rh-patrocinador", "description": "RH de um patrocinador, restrito aos participantes dele" }
     ]
   },
   "clients": [
@@ -190,6 +193,72 @@
       }
     },
     {
+      "name": "grupo para perfil auditor",
+      "identityProviderAlias": "diretorio-oidc",
+      "identityProviderMapper": "oidc-advanced-role-idp-mapper",
+      "config": {
+        "claims": "[{\"key\":\"grupos\",\"value\":\"PLATAFORMA-AUDITOR\"}]",
+        "are.claim.values.regex": "false",
+        "role": "auditor",
+        "syncMode": "INHERIT"
+      }
+    },
+    {
+      "name": "grupo para perfil encarregado",
+      "identityProviderAlias": "diretorio-oidc",
+      "identityProviderMapper": "oidc-advanced-role-idp-mapper",
+      "config": {
+        "claims": "[{\"key\":\"grupos\",\"value\":\"PLATAFORMA-ENCARREGADO\"}]",
+        "are.claim.values.regex": "false",
+        "role": "encarregado",
+        "syncMode": "INHERIT"
+      }
+    },
+    {
+      "name": "grupo para perfil rh-patrocinador",
+      "identityProviderAlias": "diretorio-oidc",
+      "identityProviderMapper": "oidc-advanced-role-idp-mapper",
+      "config": {
+        "claims": "[{\"key\":\"grupos\",\"value\":\"PLATAFORMA-RH-PATROCINADOR\"}]",
+        "are.claim.values.regex": "false",
+        "role": "rh-patrocinador",
+        "syncMode": "INHERIT"
+      }
+    },
+    {
+      "name": "grupo para perfil auditor",
+      "identityProviderAlias": "diretorio-saml",
+      "identityProviderMapper": "saml-advanced-role-idp-mapper",
+      "config": {
+        "attributes": "[{\"key\":\"grupos\",\"value\":\"PLATAFORMA-AUDITOR\"}]",
+        "are.attribute.values.regex": "false",
+        "role": "auditor",
+        "syncMode": "INHERIT"
+      }
+    },
+    {
+      "name": "grupo para perfil encarregado",
+      "identityProviderAlias": "diretorio-saml",
+      "identityProviderMapper": "saml-advanced-role-idp-mapper",
+      "config": {
+        "attributes": "[{\"key\":\"grupos\",\"value\":\"PLATAFORMA-ENCARREGADO\"}]",
+        "are.attribute.values.regex": "false",
+        "role": "encarregado",
+        "syncMode": "INHERIT"
+      }
+    },
+    {
+      "name": "grupo para perfil rh-patrocinador",
+      "identityProviderAlias": "diretorio-saml",
+      "identityProviderMapper": "saml-advanced-role-idp-mapper",
+      "config": {
+        "attributes": "[{\"key\":\"grupos\",\"value\":\"PLATAFORMA-RH-PATROCINADOR\"}]",
+        "are.attribute.values.regex": "false",
+        "role": "rh-patrocinador",
+        "syncMode": "INHERIT"
+      }
+    },
+    {
       "name": "atributo email",
       "identityProviderAlias": "diretorio-saml",
       "identityProviderMapper": "saml-user-attribute-idp-mapper",
@@ -250,6 +319,36 @@
       "enabled": true,
       "credentials": [{ "type": "password", "value": "senha-local", "temporary": false }],
       "realmRoles": ["default-roles-fundo-demonstracao", "atendente"]
+    },
+    {
+      "username": "auditora.teste",
+      "email": "auditora.teste@exemplo.com.br",
+      "emailVerified": true,
+      "firstName": "Auditora",
+      "lastName": "de Teste",
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "senha-local", "temporary": false }],
+      "realmRoles": ["default-roles-fundo-demonstracao", "auditor"]
+    },
+    {
+      "username": "encarregada.teste",
+      "email": "encarregada.teste@exemplo.com.br",
+      "emailVerified": true,
+      "firstName": "Encarregada",
+      "lastName": "de Teste",
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "senha-local", "temporary": false }],
+      "realmRoles": ["default-roles-fundo-demonstracao", "encarregado"]
+    },
+    {
+      "username": "rh.teste",
+      "email": "rh.teste@exemplo.com.br",
+      "emailVerified": true,
+      "firstName": "Recursos Humanos",
+      "lastName": "de Teste",
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "senha-local", "temporary": false }],
+      "realmRoles": ["default-roles-fundo-demonstracao", "rh-patrocinador"]
     }
   ]
 }

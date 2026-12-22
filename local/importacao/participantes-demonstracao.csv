@@ -1,0 +1,11 @@
+cpf;nome;data_nascimento;email;telefone;cnpb;cnpj_patrocinador;matricula;situacao;data_inscricao
+100.200.300-88;Participante Aurora Exemplo;10/01/1970;;;2006.0002-22;11.444.777/0001-61;5001;ATIVO;01/03/2010
+101.311.411-63;Participante Benício Exemplo;11/02/1971;participante2@exemplo.com.br;;2006.0002-22;12.ABC.345/01DE-35;5002;ATIVO;01/03/2011
+102.422.522-49;Participante Cecília Exemplo;12/03/1972;;;2006.0002-22;11.444.777/0001-61;5003;ATIVO;01/03/2012
+103.533.633-24;Participante Davi Exemplo;13/04/1973;participante4@exemplo.com.br;;2006.0002-22;12.ABC.345/01DE-35;5004;ATIVO;01/03/2013
+104.644.744-00;Participante Elisa Exemplo;14/05/1974;;;2006.0002-22;11.444.777/0001-61;5005;ATIVO;01/03/2014
+105.755.855-95;Participante Fábio Exemplo;15/06/1975;participante6@exemplo.com.br;;2006.0002-22;12.ABC.345/01DE-35;5006;ATIVO;01/03/2015
+106.866.966-70;Participante Glória Exemplo;16/07/1976;;;2006.0002-22;11.444.777/0001-61;5007;ATIVO;01/03/2016
+107.978.077-72;Participante Heitor Exemplo;17/08/1977;participante8@exemplo.com.br;;2006.0002-22;12.ABC.345/01DE-35;5008;ATIVO;01/03/2017
+111.111.111-11;Linha com CPF inválido;01/01/1980;;;2006.0002-22;11.444.777/0001-61;5101;ATIVO;01/03/2020
+987.654.321-00;Linha com plano inexistente;01/01/1980;;;2099.0009-99;11.444.777/0001-61;5102;ATIVO;01/03/2020

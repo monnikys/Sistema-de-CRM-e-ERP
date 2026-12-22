@@ -17,6 +17,15 @@
     },
     {
       "name": "PLATAFORMA-ATENDENTE"
+    },
+    {
+      "name": "PLATAFORMA-AUDITOR"
+    },
+    {
+      "name": "PLATAFORMA-ENCARREGADO"
+    },
+    {
+      "name": "PLATAFORMA-RH-PATROCINADOR"
     }
   ],
   "clients": [

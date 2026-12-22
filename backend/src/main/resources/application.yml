@@ -42,7 +42,27 @@ aplicacao:
   cors:
     origens-permitidas: ${CORS_ORIGENS:http://localhost:5173}
 
+# "ecs" grava os logs em JSON, no formato que os coletores e o SIEM leem; vazio, em texto comum.
+logging:
+  structured:
+    format:
+      console: ${LOGS_FORMATO:}
+
 management:
+  # Métricas e rastreamento são enviados a um coletor OpenTelemetry quando ele for configurado.
+  otlp:
+    metrics:
+      export:
+        enabled: ${TELEMETRIA_ATIVA:false}
+        url: ${TELEMETRIA_URL:http://localhost:4318}/v1/metrics
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: ${TELEMETRIA_URL:http://localhost:4318}/v1/traces
+  tracing:
+    export:
+      enabled: ${TELEMETRIA_ATIVA:false}
   endpoints:
     web:
       exposure:
@@ -53,5 +73,8 @@ management:
         enabled: true
 
 server:
+  # Atrás de um balanceador, use "native" para que a auditoria grave o endereço do usuário. Sem um
+  # balanceador que reescreva os cabeçalhos, mantenha "none": eles poderiam ser forjados.
+  forward-headers-strategy: ${CABECALHOS_ENCAMINHADOS:none}
   error:
     include-stacktrace: never

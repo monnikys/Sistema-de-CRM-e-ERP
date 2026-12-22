@@ -7,8 +7,11 @@ services:
     image: postgres:18-alpine
     environment:
       POSTGRES_DB: sistema_crm_erp
-      POSTGRES_USER: aplicacao
-      POSTGRES_PASSWORD: aplicacao_local
+      # Dono das tabelas, usado só pelas migrações. A aplicação entra com o usuário "aplicacao",
+      # criado em inicializacao.sh, que não consegue alterar a trilha de auditoria.
+      POSTGRES_USER: proprietario
+      POSTGRES_PASSWORD: proprietario_local
+      APLICACAO_BANCO_SENHA: aplicacao_local
       KEYCLOAK_BANCO_SENHA: keycloak_local
     ports:
       - "5432:5432"
@@ -17,7 +20,7 @@ services:
       # Cria o banco separado usado pelo Keycloak na primeira inicialização.
       - ./postgres/inicializacao.sh:/docker-entrypoint-initdb.d/inicializacao.sh:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U aplicacao -d sistema_crm_erp"]
+      test: ["CMD-SHELL", "pg_isready -U proprietario -d sistema_crm_erp"]
       interval: 5s
       timeout: 3s
       retries: 20
