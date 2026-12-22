@@ -45,7 +45,8 @@ abstract class TesteIntegracao {
 
     /** Apaga os cadastros. A trilha de auditoria não pode ser apagada; os testes usam o último registro. */
     protected void limparBanco() {
-        jdbc.execute("TRUNCATE entidade, plano, regulamento, patrocinador, convenio_adesao, pessoa, inscricao");
+        jdbc.execute("TRUNCATE entidade, plano, regulamento, patrocinador, convenio_adesao, pessoa, inscricao, "
+                + "autorizacao_acesso");
     }
 
     protected MvcTestResult chamar(String perfil, HttpMethod metodo, String caminho, String corpo) {

@@ -4,6 +4,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import br.com.sistemacrmerp.acesso.ControleAcesso;
+import br.com.sistemacrmerp.acesso.Escopo;
 import br.com.sistemacrmerp.auditoria.Acao;
 import br.com.sistemacrmerp.auditoria.Diferencas;
 import br.com.sistemacrmerp.auditoria.TrilhaAuditoria;
@@ -25,12 +27,16 @@ class CadastroServico {
 
     private final EntidadeRepositorio entidades;
     private final PatrocinadorRepositorio patrocinadores;
+    private final PlanoRepositorio planos;
+    private final ControleAcesso acesso;
     private final TrilhaAuditoria trilha;
 
     CadastroServico(EntidadeRepositorio entidades, PatrocinadorRepositorio patrocinadores,
-            TrilhaAuditoria trilha) {
+            PlanoRepositorio planos, ControleAcesso acesso, TrilhaAuditoria trilha) {
         this.entidades = entidades;
         this.patrocinadores = patrocinadores;
+        this.planos = planos;
+        this.acesso = acesso;
         this.trilha = trilha;
     }
 
@@ -59,7 +65,17 @@ class CadastroServico {
 
     @Transactional(readOnly = true)
     public List<PatrocinadorSaida> listarPatrocinadores() {
-        return patrocinadores.findAllByOrderByRazaoSocial().stream().map(CadastroServico::saida).toList();
+        Escopo escopo = acesso.escopoAtual();
+        return patrocinadores.findAllByOrderByRazaoSocial().stream()
+                .filter(patrocinador -> escopo.irrestrito() || visivel(patrocinador, escopo))
+                .map(CadastroServico::saida).toList();
+    }
+
+    /** Visível se autorizado diretamente ou por um plano em que tem convênio. */
+    private boolean visivel(Patrocinador patrocinador, Escopo escopo) {
+        return escopo.permite(null, patrocinador.id) || planos.findAllByOrderByNome().stream()
+                .anyMatch(plano -> escopo.permite(plano.id, patrocinador.id) && plano.convenios.stream()
+                        .anyMatch(convenio -> convenio.patrocinador.id.equals(patrocinador.id)));
     }
 
     public PatrocinadorSaida criarPatrocinador(PatrocinadorEntrada dados) {
@@ -74,6 +90,7 @@ class CadastroServico {
     }
 
     private PatrocinadorSaida gravar(Patrocinador patrocinador, PatrocinadorEntrada dados) {
+        acesso.exigirAcessoTotal("patrocinador");
         PatrocinadorSaida antes = patrocinador.id == null ? null : saida(patrocinador);
         String cnpj = Cnpj.normalizar(dados.cnpj());
         patrocinadores.findByCnpj(cnpj).filter(outro -> outro != patrocinador).ifPresent(outro -> {

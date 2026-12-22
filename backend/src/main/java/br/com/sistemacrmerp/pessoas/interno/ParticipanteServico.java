@@ -2,10 +2,12 @@ package br.com.sistemacrmerp.pessoas.interno;
 
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
+import br.com.sistemacrmerp.acesso.ControleAcesso;
+import br.com.sistemacrmerp.acesso.Escopo;
 import br.com.sistemacrmerp.auditoria.Acao;
 import br.com.sistemacrmerp.auditoria.Diferencas;
 import br.com.sistemacrmerp.auditoria.TrilhaAuditoria;
@@ -23,6 +25,7 @@ import br.com.sistemacrmerp.pessoas.interno.PessoasDados.ParticipanteSaida;
 import br.com.sistemacrmerp.pessoas.interno.PessoasDados.PesquisaEntrada;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -38,11 +41,14 @@ class ParticipanteServico {
 
     private final PessoaRepositorio pessoas;
     private final ConsultaEstrutura estrutura;
+    private final ControleAcesso acesso;
     private final TrilhaAuditoria trilha;
 
-    ParticipanteServico(PessoaRepositorio pessoas, ConsultaEstrutura estrutura, TrilhaAuditoria trilha) {
+    ParticipanteServico(PessoaRepositorio pessoas, ConsultaEstrutura estrutura, ControleAcesso acesso,
+            TrilhaAuditoria trilha) {
         this.pessoas = pessoas;
         this.estrutura = estrutura;
+        this.acesso = acesso;
         this.trilha = trilha;
     }
 
@@ -50,12 +56,14 @@ class ParticipanteServico {
         String texto = pesquisa.texto() == null ? "" : pesquisa.texto().strip();
         boolean porCpf = Cpf.normalizar(texto).matches("[0-9]{11}");
         int numero = pesquisa.pagina() == null ? 0 : pesquisa.pagina();
-        String nome = porCpf ? "%" : "%" + escapar(texto.toLowerCase(Locale.ROOT)) + "%";
-        Page<Pessoa> pagina = pessoas.pesquisar(porCpf ? Cpf.normalizar(texto) : null, nome,
-                pesquisa.planoId(), PageRequest.of(numero, TAMANHO_PAGINA));
+        Escopo escopo = acesso.escopoAtual();
+        Page<Pessoa> pagina = pessoas.findAll(
+                (porCpf ? FiltroPessoas.porCpf(Cpf.normalizar(texto)) : FiltroPessoas.porNome(texto))
+                        .and(FiltroPessoas.comInscricao(pesquisa.planoId(), escopo)),
+                PageRequest.of(numero, TAMANHO_PAGINA, Sort.by("nome", "id")));
         List<ParticipanteResumo> itens = pagina.stream()
                 .map(pessoa -> new ParticipanteResumo(pessoa.id, Cpf.mascarar(pessoa.cpf), pessoa.nome,
-                        pessoa.inscricoes.size()))
+                        visiveis(pessoa, escopo).size()))
                 .toList();
         trilha.registrar(Acao.CONSULTA, "participante", null, itens.stream().map(ParticipanteResumo::id).toList(),
                 Map.of("pesquisa", porCpf ? "cpf" : texto.isEmpty() ? "todos" : "nome", "pagina", numero,
@@ -63,18 +71,18 @@ class ParticipanteServico {
         return new Pagina<>(itens, numero, TAMANHO_PAGINA, pagina.getTotalElements());
     }
 
-    /** Faz os curingas do SQL serem pesquisados como texto comum. */
-    private static String escapar(String texto) {
-        return texto.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
-    }
-
     public ParticipanteSaida buscar(UUID id) {
-        Pessoa pessoa = pessoas.findById(id).orElseThrow(ParticipanteServico::naoEncontrado);
+        Pessoa pessoa = noEscopo(pessoas.findById(id), id);
         auditar(Acao.CONSULTA, pessoa, Map.of());
         return saida(pessoa);
     }
 
+    /**
+     * Cadastra uma pessoa ainda sem inscrição. Quem tem acesso restrito não pode fazê-lo, pois a
+     * pessoa ficaria fora do seu escopo.
+     */
     public ParticipanteSaida criar(ParticipanteEntrada dados) {
+        acesso.exigirAcessoTotal("participante");
         String cpf = Cpf.normalizar(dados.cpf());
         if (pessoas.existsByCpf(cpf)) {
             throw new ConflitoExcecao(
@@ -92,7 +100,7 @@ class ParticipanteServico {
     }
 
     public ParticipanteSaida alterar(UUID id, ParticipanteAlteracao dados) {
-        Pessoa pessoa = pessoas.findById(id).orElseThrow(ParticipanteServico::naoEncontrado);
+        Pessoa pessoa = noEscopo(pessoas.findById(id), id);
         ConflitoExcecao.verificarVersao(pessoa.versao, dados.versao());
         ParticipanteSaida antes = saida(pessoa);
         pessoa.nome = dados.nome().strip();
@@ -106,6 +114,7 @@ class ParticipanteServico {
 
     public ParticipanteSaida incluirInscricao(UUID pessoaId, InscricaoEntrada dados) {
         Pessoa pessoa = paraAlterarInscricoes(pessoaId);
+        acesso.exigirPermissao(dados.planoId(), dados.patrocinadorId(), "inscricao");
         boolean repetida = pessoa.inscricoes.stream()
                 .anyMatch(inscricao -> inscricao.planoId.equals(dados.planoId())
                         && inscricao.patrocinadorId.equals(dados.patrocinadorId()));
@@ -122,7 +131,7 @@ class ParticipanteServico {
 
     public ParticipanteSaida alterarInscricao(UUID pessoaId, UUID id, InscricaoEntrada dados) {
         Pessoa pessoa = paraAlterarInscricoes(pessoaId);
-        Inscricao inscricao = pessoa.inscricoes.stream().filter(item -> item.id.equals(id)).findFirst()
+        Inscricao inscricao = visiveis(pessoa, acesso.escopoAtual()).stream().filter(item -> item.id.equals(id)).findFirst()
                 .orElseThrow(() -> new NaoEncontradoExcecao("Inscrição não encontrada."));
         if (!inscricao.planoId.equals(dados.planoId())
                 || !inscricao.patrocinadorId.equals(dados.patrocinadorId())) {
@@ -157,15 +166,34 @@ class ParticipanteServico {
     }
 
     private Pessoa paraAlterarInscricoes(UUID id) {
-        return pessoas.buscarParaAlterarInscricoes(id).orElseThrow(ParticipanteServico::naoEncontrado);
+        return noEscopo(pessoas.buscarParaAlterarInscricoes(id), id);
+    }
+
+    /**
+     * Devolve a pessoa se ela tiver ao menos uma inscrição que o usuário possa ver. Fora do escopo,
+     * a resposta é igual à de uma pessoa inexistente, mas a tentativa fica registrada.
+     */
+    private Pessoa noEscopo(Optional<Pessoa> encontrada, UUID id) {
+        Pessoa pessoa = encontrada.orElseThrow(ParticipanteServico::naoEncontrado);
+        Escopo escopo = acesso.escopoAtual();
+        if (!escopo.irrestrito() && visiveis(pessoa, escopo).isEmpty()) {
+            trilha.registrarNegativa("participante", id, Map.of("motivo", "fora do escopo"));
+            throw naoEncontrado();
+        }
+        return pessoa;
+    }
+
+    private static List<Inscricao> visiveis(Pessoa pessoa, Escopo escopo) {
+        return pessoa.inscricoes.stream()
+                .filter(inscricao -> escopo.permite(inscricao.planoId, inscricao.patrocinadorId)).toList();
     }
 
     private static String vazioParaNulo(String valor) {
         return valor == null || valor.isBlank() ? null : valor.strip();
     }
 
-    private static ParticipanteSaida saida(Pessoa pessoa) {
-        List<InscricaoSaida> inscricoes = pessoa.inscricoes.stream()
+    private ParticipanteSaida saida(Pessoa pessoa) {
+        List<InscricaoSaida> inscricoes = visiveis(pessoa, acesso.escopoAtual()).stream()
                 .sorted(Comparator.comparing((Inscricao inscricao) -> inscricao.dataInscricao))
                 .map(inscricao -> new InscricaoSaida(inscricao.id, inscricao.planoId, inscricao.patrocinadorId,
                         inscricao.matricula, inscricao.situacao, inscricao.dataInscricao))

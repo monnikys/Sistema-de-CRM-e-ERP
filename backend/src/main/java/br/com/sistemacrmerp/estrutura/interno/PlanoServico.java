@@ -8,6 +8,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import br.com.sistemacrmerp.acesso.ControleAcesso;
+import br.com.sistemacrmerp.acesso.Escopo;
 import br.com.sistemacrmerp.auditoria.Acao;
 import br.com.sistemacrmerp.auditoria.Diferencas;
 import br.com.sistemacrmerp.auditoria.TrilhaAuditoria;
@@ -34,27 +36,40 @@ class PlanoServico implements ConsultaEstrutura {
 
     private final PlanoRepositorio planos;
     private final PatrocinadorRepositorio patrocinadores;
+    private final ControleAcesso acesso;
     private final TrilhaAuditoria trilha;
     private final Clock relogio;
 
-    PlanoServico(PlanoRepositorio planos, PatrocinadorRepositorio patrocinadores, TrilhaAuditoria trilha,
-            Clock relogio) {
+    PlanoServico(PlanoRepositorio planos, PatrocinadorRepositorio patrocinadores, ControleAcesso acesso,
+            TrilhaAuditoria trilha, Clock relogio) {
         this.planos = planos;
         this.patrocinadores = patrocinadores;
+        this.acesso = acesso;
         this.trilha = trilha;
         this.relogio = relogio;
     }
 
     @Transactional(readOnly = true)
     public List<PlanoResumo> listar() {
+        Escopo escopo = acesso.escopoAtual();
         return planos.findAllByOrderByNome().stream()
+                .filter(plano -> visivel(plano, escopo))
                 .map(plano -> new PlanoResumo(plano.id, plano.cnpb, plano.nome, plano.modalidade, plano.situacao))
                 .toList();
     }
 
     @Transactional(readOnly = true)
     public PlanoSaida buscar(UUID id) {
-        return saida(planos.findById(id).orElseThrow(PlanoServico::planoNaoEncontrado));
+        Escopo escopo = acesso.escopoAtual();
+        Plano plano = planos.findById(id).filter(item -> visivel(item, escopo))
+                .orElseThrow(PlanoServico::planoNaoEncontrado);
+        return saida(plano, escopo);
+    }
+
+    /** Visível se autorizado diretamente ou por um patrocinador com convênio no plano. */
+    private static boolean visivel(Plano plano, Escopo escopo) {
+        return escopo.permite(plano.id, null) || plano.convenios.stream()
+                .anyMatch(convenio -> escopo.permite(plano.id, convenio.patrocinador.id));
     }
 
     public PlanoSaida criar(PlanoEntrada dados) {
@@ -68,6 +83,7 @@ class PlanoServico implements ConsultaEstrutura {
     }
 
     private PlanoSaida gravar(Plano plano, PlanoEntrada dados) {
+        acesso.exigirAcessoTotal("plano");
         PlanoSaida antes = plano.id == null ? null : saida(plano);
         String cnpb = dados.cnpb().replaceAll("\\D", "");
         planos.findByCnpb(cnpb).filter(outro -> outro != plano).ifPresent(outro -> {
@@ -196,11 +212,17 @@ class PlanoServico implements ConsultaEstrutura {
     }
 
     private Plano paraAlterarVinculos(UUID id) {
+        acesso.exigirAcessoTotal("plano");
         return planos.buscarParaAlterarVinculos(id).orElseThrow(PlanoServico::planoNaoEncontrado);
     }
 
     private PlanoSaida saida(Plano plano) {
+        return saida(plano, Escopo.TOTAL);
+    }
+
+    private PlanoSaida saida(Plano plano, Escopo escopo) {
         List<ConvenioSaida> convenios = plano.convenios.stream()
+                .filter(convenio -> escopo.permite(plano.id, convenio.patrocinador.id))
                 .sorted(Comparator.comparing((ConvenioAdesao convenio) -> convenio.dataInicio))
                 .map(convenio -> new ConvenioSaida(convenio.id, convenio.patrocinador.id,
                         convenio.patrocinador.razaoSocial, convenio.patrocinador.tipo, convenio.dataInicio,

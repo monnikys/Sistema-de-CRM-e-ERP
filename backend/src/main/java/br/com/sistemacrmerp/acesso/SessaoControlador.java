@@ -15,6 +15,12 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/sessao")
 class SessaoControlador {
 
+    private final ControleAcesso acesso;
+
+    SessaoControlador(ControleAcesso acesso) {
+        this.acesso = acesso;
+    }
+
     @GetMapping
     UsuarioAutenticado usuarioAtual(JwtAuthenticationToken autenticacao) {
         List<String> perfis = autenticacao.getAuthorities().stream()
@@ -25,6 +31,6 @@ class SessaoControlador {
                 .toList();
         String login = autenticacao.getToken().getClaimAsString("preferred_username");
         String nome = autenticacao.getToken().getClaimAsString("name");
-        return new UsuarioAutenticado(login, nome, perfis);
+        return new UsuarioAutenticado(login, nome, perfis, !acesso.escopoAtual().irrestrito());
     }
 }

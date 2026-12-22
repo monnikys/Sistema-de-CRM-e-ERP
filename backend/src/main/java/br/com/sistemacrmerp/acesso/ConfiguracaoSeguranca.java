@@ -24,23 +24,35 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 @Configuration
 class ConfiguracaoSeguranca {
 
-    private static final String[] LEITURA = {"administrador", "gestor", "atendente"};
+    /** Quem consulta a estrutura do fundo, que não contém dados pessoais. */
+    private static final String[] ESTRUTURA =
+            {"administrador", "gestor", "atendente", "auditor", "encarregado", "rh-patrocinador"};
+    private static final String[] PARTICIPANTES =
+            {"administrador", "gestor", "atendente", "encarregado", "rh-patrocinador"};
     private static final String[] ESCRITA = {"administrador", "gestor"};
 
     @Bean
-    SecurityFilterChain cadeiaDeSeguranca(HttpSecurity http) throws Exception {
+    SecurityFilterChain cadeiaDeSeguranca(HttpSecurity http, TratadorAcessoNegado tratadorAcessoNegado)
+            throws Exception {
         http
                 .authorizeHttpRequests(regras -> regras
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                         .requestMatchers("/api/sessao").authenticated()
                         .requestMatchers("/api/auditoria/**").hasAnyRole("administrador", "auditor")
+                        .requestMatchers("/api/autorizacoes/**").hasRole("administrador")
                         // A pesquisa usa POST para não expor o CPF no endereço, mas é uma leitura.
-                        .requestMatchers(HttpMethod.POST, "/api/participantes/pesquisa").hasAnyRole(LEITURA)
-                        .requestMatchers(HttpMethod.GET, "/api/**").hasAnyRole(LEITURA)
+                        .requestMatchers(HttpMethod.POST, "/api/participantes/pesquisa").hasAnyRole(PARTICIPANTES)
+                        .requestMatchers(HttpMethod.GET, "/api/participantes/**").hasAnyRole(PARTICIPANTES)
+                        .requestMatchers(HttpMethod.GET, "/api/entidade", "/api/planos/**", "/api/patrocinadores")
+                        .hasAnyRole(ESTRUTURA)
                         .requestMatchers("/api/entidade").hasRole("administrador")
-                        .requestMatchers("/api/**").hasAnyRole(ESCRITA)
+                        .requestMatchers("/api/planos/**", "/api/patrocinadores/**", "/api/participantes/**")
+                        .hasAnyRole(ESCRITA)
+                        // Rotas novas ficam fechadas até receberem uma regra própria.
+                        .requestMatchers("/api/**").denyAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(servidor -> servidor
+                        .accessDeniedHandler(tratadorAcessoNegado)
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(conversorAutenticacao())))
                 .sessionManagement(sessao -> sessao.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 // Sem sessão nem cookies de autenticação, a proteção CSRF não se aplica.
