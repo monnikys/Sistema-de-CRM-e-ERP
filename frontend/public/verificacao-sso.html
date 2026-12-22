@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="pt-BR">
+  <body>
+    <script>
+      // Devolve à aplicação o resultado da verificação silenciosa de sessão no Keycloak.
+      parent.postMessage(location.href, location.origin);
+    </script>
+  </body>
+</html>
