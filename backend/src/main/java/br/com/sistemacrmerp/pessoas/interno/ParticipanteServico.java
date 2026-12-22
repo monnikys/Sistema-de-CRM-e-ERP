@@ -3,8 +3,12 @@ package br.com.sistemacrmerp.pessoas.interno;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 
+import br.com.sistemacrmerp.auditoria.Acao;
+import br.com.sistemacrmerp.auditoria.Diferencas;
+import br.com.sistemacrmerp.auditoria.TrilhaAuditoria;
 import br.com.sistemacrmerp.comum.ConflitoExcecao;
 import br.com.sistemacrmerp.comum.NaoEncontradoExcecao;
 import br.com.sistemacrmerp.comum.Pagina;
@@ -23,7 +27,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Cadastro básico de participantes e das inscrições em planos.
+ * Cadastro básico de participantes e das inscrições em planos. Toda consulta e toda alteração
+ * ficam registradas na trilha de auditoria.
  */
 @Service
 @Transactional
@@ -33,13 +38,14 @@ class ParticipanteServico {
 
     private final PessoaRepositorio pessoas;
     private final ConsultaEstrutura estrutura;
+    private final TrilhaAuditoria trilha;
 
-    ParticipanteServico(PessoaRepositorio pessoas, ConsultaEstrutura estrutura) {
+    ParticipanteServico(PessoaRepositorio pessoas, ConsultaEstrutura estrutura, TrilhaAuditoria trilha) {
         this.pessoas = pessoas;
         this.estrutura = estrutura;
+        this.trilha = trilha;
     }
 
-    @Transactional(readOnly = true)
     public Pagina<ParticipanteResumo> pesquisar(PesquisaEntrada pesquisa) {
         String texto = pesquisa.texto() == null ? "" : pesquisa.texto().strip();
         boolean porCpf = Cpf.normalizar(texto).matches("[0-9]{11}");
@@ -51,6 +57,9 @@ class ParticipanteServico {
                 .map(pessoa -> new ParticipanteResumo(pessoa.id, Cpf.mascarar(pessoa.cpf), pessoa.nome,
                         pessoa.inscricoes.size()))
                 .toList();
+        trilha.registrar(Acao.CONSULTA, "participante", null, itens.stream().map(ParticipanteResumo::id).toList(),
+                Map.of("pesquisa", porCpf ? "cpf" : texto.isEmpty() ? "todos" : "nome", "pagina", numero,
+                        "total", pagina.getTotalElements()));
         return new Pagina<>(itens, numero, TAMANHO_PAGINA, pagina.getTotalElements());
     }
 
@@ -59,9 +68,10 @@ class ParticipanteServico {
         return texto.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 
-    @Transactional(readOnly = true)
     public ParticipanteSaida buscar(UUID id) {
-        return saida(pessoas.findById(id).orElseThrow(ParticipanteServico::naoEncontrado));
+        Pessoa pessoa = pessoas.findById(id).orElseThrow(ParticipanteServico::naoEncontrado);
+        auditar(Acao.CONSULTA, pessoa, Map.of());
+        return saida(pessoa);
     }
 
     public ParticipanteSaida criar(ParticipanteEntrada dados) {
@@ -76,17 +86,22 @@ class ParticipanteServico {
         pessoa.dataNascimento = dados.dataNascimento();
         pessoa.email = vazioParaNulo(dados.email());
         pessoa.telefone = vazioParaNulo(dados.telefone());
-        return saida(pessoas.saveAndFlush(pessoa));
+        pessoas.saveAndFlush(pessoa);
+        auditar(Acao.INCLUSAO, pessoa, Map.of());
+        return saida(pessoa);
     }
 
     public ParticipanteSaida alterar(UUID id, ParticipanteAlteracao dados) {
         Pessoa pessoa = pessoas.findById(id).orElseThrow(ParticipanteServico::naoEncontrado);
         ConflitoExcecao.verificarVersao(pessoa.versao, dados.versao());
+        ParticipanteSaida antes = saida(pessoa);
         pessoa.nome = dados.nome().strip();
         pessoa.dataNascimento = dados.dataNascimento();
         pessoa.email = vazioParaNulo(dados.email());
         pessoa.telefone = vazioParaNulo(dados.telefone());
-        return saida(pessoas.saveAndFlush(pessoa));
+        ParticipanteSaida depois = saida(pessoas.saveAndFlush(pessoa));
+        auditar(Acao.ALTERACAO, pessoa, Map.of("campos", Diferencas.campos(antes, depois)));
+        return depois;
     }
 
     public ParticipanteSaida incluirInscricao(UUID pessoaId, InscricaoEntrada dados) {
@@ -102,7 +117,7 @@ class ParticipanteServico {
         inscricao.patrocinadorId = dados.patrocinadorId();
         preencher(inscricao, dados);
         pessoa.inscricoes.add(inscricao);
-        return saida(pessoas.saveAndFlush(pessoa));
+        return gravarInscricao(Acao.INCLUSAO, pessoa, inscricao);
     }
 
     public ParticipanteSaida alterarInscricao(UUID pessoaId, UUID id, InscricaoEntrada dados) {
@@ -114,7 +129,18 @@ class ParticipanteServico {
             throw new RegraNegocioExcecao("O plano e o patrocinador de uma inscrição não podem ser trocados.");
         }
         preencher(inscricao, dados);
-        return saida(pessoas.saveAndFlush(pessoa));
+        return gravarInscricao(Acao.ALTERACAO, pessoa, inscricao);
+    }
+
+    private ParticipanteSaida gravarInscricao(Acao acao, Pessoa pessoa, Inscricao inscricao) {
+        pessoas.saveAndFlush(pessoa);
+        trilha.registrar(acao, "inscricao", inscricao.id, List.of(pessoa.id),
+                Map.of("planoId", inscricao.planoId, "patrocinadorId", inscricao.patrocinadorId));
+        return saida(pessoa);
+    }
+
+    private void auditar(Acao acao, Pessoa pessoa, Map<String, ?> detalhes) {
+        trilha.registrar(acao, "participante", pessoa.id, List.of(pessoa.id), detalhes);
     }
 
     private void preencher(Inscricao inscricao, InscricaoEntrada dados) {

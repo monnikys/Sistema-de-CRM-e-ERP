@@ -21,6 +21,12 @@ spring:
       ddl-auto: validate
   flyway:
     locations: classpath:db/migracao
+    # As migrações usam o dono das tabelas; a aplicação, um usuário com menos permissões, que não
+    # consegue alterar a trilha de auditoria. Sem estas variáveis, vale o usuário da aplicação.
+    user: ${BANCO_MIGRACAO_USUARIO:${BANCO_USUARIO:aplicacao}}
+    password: ${BANCO_MIGRACAO_SENHA:${BANCO_SENHA:aplicacao_local}}
+    placeholders:
+      usuarioAplicacao: ${BANCO_USUARIO:aplicacao}
   security:
     oauth2:
       resourceserver:

@@ -1,8 +1,12 @@
 package br.com.sistemacrmerp.estrutura.interno;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
+import br.com.sistemacrmerp.auditoria.Acao;
+import br.com.sistemacrmerp.auditoria.Diferencas;
+import br.com.sistemacrmerp.auditoria.TrilhaAuditoria;
 import br.com.sistemacrmerp.comum.ConflitoExcecao;
 import br.com.sistemacrmerp.comum.NaoEncontradoExcecao;
 import br.com.sistemacrmerp.estrutura.interno.EstruturaDados.EntidadeEntrada;
@@ -21,10 +25,13 @@ class CadastroServico {
 
     private final EntidadeRepositorio entidades;
     private final PatrocinadorRepositorio patrocinadores;
+    private final TrilhaAuditoria trilha;
 
-    CadastroServico(EntidadeRepositorio entidades, PatrocinadorRepositorio patrocinadores) {
+    CadastroServico(EntidadeRepositorio entidades, PatrocinadorRepositorio patrocinadores,
+            TrilhaAuditoria trilha) {
         this.entidades = entidades;
         this.patrocinadores = patrocinadores;
+        this.trilha = trilha;
     }
 
     @Transactional(readOnly = true)
@@ -36,7 +43,8 @@ class CadastroServico {
     /** Cadastra a entidade no primeiro uso do ambiente e a altera nos seguintes. */
     public EntidadeSaida salvarEntidade(EntidadeEntrada dados) {
         Entidade entidade = entidades.buscarUnica().orElseGet(Entidade::new);
-        if (entidade.id != null) {
+        EntidadeSaida antes = entidade.id == null ? null : saida(entidade);
+        if (antes != null) {
             ConflitoExcecao.verificarVersao(entidade.versao, dados.versao());
         }
         entidade.cnpj = Cnpj.normalizar(dados.cnpj());
@@ -44,7 +52,9 @@ class CadastroServico {
         entidade.sigla = dados.sigla().strip();
         entidade.codigoPrevic = dados.codigoPrevic() == null || dados.codigoPrevic().isBlank()
                 ? null : dados.codigoPrevic().strip();
-        return saida(entidades.saveAndFlush(entidade));
+        EntidadeSaida depois = saida(entidades.saveAndFlush(entidade));
+        auditar("entidade", entidade.id, antes, depois);
+        return depois;
     }
 
     @Transactional(readOnly = true)
@@ -64,6 +74,7 @@ class CadastroServico {
     }
 
     private PatrocinadorSaida gravar(Patrocinador patrocinador, PatrocinadorEntrada dados) {
+        PatrocinadorSaida antes = patrocinador.id == null ? null : saida(patrocinador);
         String cnpj = Cnpj.normalizar(dados.cnpj());
         patrocinadores.findByCnpj(cnpj).filter(outro -> outro != patrocinador).ifPresent(outro -> {
             throw new ConflitoExcecao("Já existe um patrocinador com este CNPJ.");
@@ -71,7 +82,14 @@ class CadastroServico {
         patrocinador.cnpj = cnpj;
         patrocinador.razaoSocial = dados.razaoSocial().strip();
         patrocinador.tipo = dados.tipo();
-        return saida(patrocinadores.saveAndFlush(patrocinador));
+        PatrocinadorSaida depois = saida(patrocinadores.saveAndFlush(patrocinador));
+        auditar("patrocinador", patrocinador.id, antes, depois);
+        return depois;
+    }
+
+    private void auditar(String recurso, UUID id, Object antes, Object depois) {
+        trilha.registrar(antes == null ? Acao.INCLUSAO : Acao.ALTERACAO, recurso, id, List.of(),
+                Map.of("campos", Diferencas.valores(antes, depois)));
     }
 
     private static EntidadeSaida saida(Entidade entidade) {

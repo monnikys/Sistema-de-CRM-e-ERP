@@ -1,54 +1,25 @@
 package br.com.sistemacrmerp;
 
-import java.io.UnsupportedEncodingException;
 import java.util.UUID;
 
-import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpMethod;
-import org.springframework.http.MediaType;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 
 /**
  * Exercita os cadastros pela API, com um PostgreSQL real: um fundo fictício com um plano BD e
  * um CD, regras de vigência e de inscrição, e permissões por perfil.
  */
-@SpringBootTest
-@AutoConfigureMockMvc
-@Testcontainers
-class CadastrosIntegracaoTest {
-
-    private static final String CPF = "529.982.247-25";
-
-    @Container
-    @ServiceConnection
-    static PostgreSQLContainer banco = new PostgreSQLContainer("postgres:18-alpine");
-
-    @Autowired
-    private MockMvcTester mvc;
-
-    @Autowired
-    private JdbcTemplate jdbc;
+class CadastrosIntegracaoTest extends TesteIntegracao {
 
     @BeforeEach
-    void limparBanco() {
-        jdbc.execute("TRUNCATE entidade, plano, regulamento, patrocinador, convenio_adesao, pessoa, inscricao");
+    void prepararBanco() {
+        limparBanco();
     }
 
     @Test
@@ -187,37 +158,10 @@ class CadastrosIntegracaoTest {
                         .doesNotContain("52998224725"));
     }
 
-    private String criarPatrocinador() {
-        return criar("/api/patrocinadores", patrocinadorJson("Empresa Exemplo", 0));
-    }
-
     private static String patrocinadorJson(String razaoSocial, int versao) {
         return """
                 {"cnpj": "12.ABC.345/01DE-35", "razaoSocial": "%s", "tipo": "PATROCINADOR", "versao": %d}
                 """.formatted(razaoSocial, versao);
-    }
-
-    private String criarPlano(String cnpb, String modalidade, String situacao, String fechamento) {
-        return criar("/api/planos", planoJson(cnpb, modalidade, situacao, fechamento));
-    }
-
-    private static String planoJson(String cnpb, String modalidade, String situacao, String fechamento) {
-        return """
-                {"cnpb": "%s", "nome": "Plano %2$s", "modalidade": "%2$s", "situacao": "%3$s",
-                 "dataInicio": "1990-01-01", "dataFechamento": %4$s, "versao": 0}
-                """.formatted(cnpb, modalidade, situacao, fechamento);
-    }
-
-    private String criarParticipante() {
-        return criar("/api/participantes", """
-                {"cpf": "%s", "nome": "Ana Souza", "dataNascimento": "1970-05-10"}
-                """.formatted(CPF));
-    }
-
-    private void vincular(String plano, String patrocinador, String fim) {
-        assertThat(chamar("gestor", HttpMethod.POST, "/api/planos/" + plano + "/convenios", """
-                {"patrocinadorId": "%s", "dataInicio": "1990-01-01", "dataFim": %s}
-                """.formatted(patrocinador, fim == null ? "null" : "\"" + fim + "\""))).hasStatus(201);
     }
 
     private MvcTestResult regulamento(String caminho, String identificacao, String inicio) {
@@ -226,40 +170,9 @@ class CadastrosIntegracaoTest {
                 """.formatted(identificacao, inicio));
     }
 
-    private MvcTestResult inscrever(String pessoa, String plano, String patrocinador, String matricula,
-            String situacao, String data) {
-        return chamar("gestor", HttpMethod.POST, "/api/participantes/" + pessoa + "/inscricoes", """
-                {"planoId": "%s", "patrocinadorId": "%s", "matricula": "%s", "situacao": "%s",
-                 "dataInscricao": "%s"}
-                """.formatted(plano, patrocinador, matricula, situacao, data));
-    }
-
     private int totalDaPesquisa(String corpo) {
         MvcTestResult resultado = chamar("atendente", HttpMethod.POST, "/api/participantes/pesquisa", corpo);
         assertThat(resultado).hasStatusOk();
-        return JsonPath.<Integer>read(conteudo(resultado), "$.total");
-    }
-
-    private String criar(String caminho, String corpo) {
-        MvcTestResult resultado = chamar("gestor", HttpMethod.POST, caminho, corpo);
-        assertThat(resultado).hasStatus(201);
-        return JsonPath.read(conteudo(resultado), "$.id");
-    }
-
-    private static String conteudo(MvcTestResult resultado) {
-        try {
-            return resultado.getResponse().getContentAsString();
-        } catch (UnsupportedEncodingException excecao) {
-            throw new IllegalStateException(excecao);
-        }
-    }
-
-    private MvcTestResult chamar(String perfil, HttpMethod metodo, String caminho, String corpo) {
-        var requisicao = mvc.method(metodo).uri(caminho)
-                .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_" + perfil)));
-        if (corpo != null) {
-            requisicao = requisicao.contentType(MediaType.APPLICATION_JSON).content(corpo);
-        }
-        return requisicao.exchange();
+        return ler(resultado, "$.total");
     }
 }

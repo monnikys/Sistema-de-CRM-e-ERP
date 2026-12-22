@@ -5,8 +5,12 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
+import br.com.sistemacrmerp.auditoria.Acao;
+import br.com.sistemacrmerp.auditoria.Diferencas;
+import br.com.sistemacrmerp.auditoria.TrilhaAuditoria;
 import br.com.sistemacrmerp.comum.ConflitoExcecao;
 import br.com.sistemacrmerp.comum.NaoEncontradoExcecao;
 import br.com.sistemacrmerp.comum.RegraNegocioExcecao;
@@ -30,11 +34,14 @@ class PlanoServico implements ConsultaEstrutura {
 
     private final PlanoRepositorio planos;
     private final PatrocinadorRepositorio patrocinadores;
+    private final TrilhaAuditoria trilha;
     private final Clock relogio;
 
-    PlanoServico(PlanoRepositorio planos, PatrocinadorRepositorio patrocinadores, Clock relogio) {
+    PlanoServico(PlanoRepositorio planos, PatrocinadorRepositorio patrocinadores, TrilhaAuditoria trilha,
+            Clock relogio) {
         this.planos = planos;
         this.patrocinadores = patrocinadores;
+        this.trilha = trilha;
         this.relogio = relogio;
     }
 
@@ -61,6 +68,7 @@ class PlanoServico implements ConsultaEstrutura {
     }
 
     private PlanoSaida gravar(Plano plano, PlanoEntrada dados) {
+        PlanoSaida antes = plano.id == null ? null : saida(plano);
         String cnpb = dados.cnpb().replaceAll("\\D", "");
         planos.findByCnpb(cnpb).filter(outro -> outro != plano).ifPresent(outro -> {
             throw new ConflitoExcecao("Já existe um plano com este CNPB.");
@@ -89,23 +97,32 @@ class PlanoServico implements ConsultaEstrutura {
         plano.situacao = dados.situacao();
         plano.dataInicio = dados.dataInicio();
         plano.dataFechamento = dados.dataFechamento();
-        return saida(planos.saveAndFlush(plano));
+        return gravarEAuditar(plano, antes);
+    }
+
+    private PlanoSaida gravarEAuditar(Plano plano, PlanoSaida antes) {
+        PlanoSaida depois = saida(planos.saveAndFlush(plano));
+        trilha.registrar(antes == null ? Acao.INCLUSAO : Acao.ALTERACAO, "plano", plano.id, List.of(),
+                Map.of("campos", Diferencas.valores(antes, depois)));
+        return depois;
     }
 
     public PlanoSaida incluirRegulamento(UUID planoId, RegulamentoEntrada dados) {
         Plano plano = paraAlterarVinculos(planoId);
+        PlanoSaida antes = saida(plano);
         Regulamento regulamento = new Regulamento();
         preencher(plano, regulamento, dados);
         plano.regulamentos.add(regulamento);
-        return gravarVinculos(plano);
+        return gravarEAuditar(plano, antes);
     }
 
     public PlanoSaida alterarRegulamento(UUID planoId, UUID id, RegulamentoEntrada dados) {
         Plano plano = paraAlterarVinculos(planoId);
+        PlanoSaida antes = saida(plano);
         Regulamento regulamento = plano.regulamentos.stream().filter(item -> item.id.equals(id)).findFirst()
                 .orElseThrow(() -> new NaoEncontradoExcecao("Regulamento não encontrado."));
         preencher(plano, regulamento, dados);
-        return gravarVinculos(plano);
+        return gravarEAuditar(plano, antes);
     }
 
     private static void preencher(Plano plano, Regulamento regulamento, RegulamentoEntrada dados) {
@@ -123,6 +140,7 @@ class PlanoServico implements ConsultaEstrutura {
 
     public PlanoSaida incluirConvenio(UUID planoId, ConvenioEntrada dados) {
         Plano plano = paraAlterarVinculos(planoId);
+        PlanoSaida antes = saida(plano);
         boolean repetido = plano.convenios.stream()
                 .anyMatch(convenio -> convenio.patrocinador.id.equals(dados.patrocinadorId()));
         if (repetido) {
@@ -133,19 +151,20 @@ class PlanoServico implements ConsultaEstrutura {
                 .orElseThrow(() -> new RegraNegocioExcecao("Patrocinador não encontrado."));
         preencher(plano, convenio, dados);
         plano.convenios.add(convenio);
-        return gravarVinculos(plano);
+        return gravarEAuditar(plano, antes);
     }
 
     /** Altera o período do convênio. O patrocinador não muda; para outro, inclui-se novo convênio. */
     public PlanoSaida alterarConvenio(UUID planoId, UUID id, ConvenioEntrada dados) {
         Plano plano = paraAlterarVinculos(planoId);
+        PlanoSaida antes = saida(plano);
         ConvenioAdesao convenio = plano.convenios.stream().filter(item -> item.id.equals(id)).findFirst()
                 .orElseThrow(() -> new NaoEncontradoExcecao("Convênio de adesão não encontrado."));
         if (!convenio.patrocinador.id.equals(dados.patrocinadorId())) {
             throw new RegraNegocioExcecao("O patrocinador de um convênio de adesão não pode ser trocado.");
         }
         preencher(plano, convenio, dados);
-        return gravarVinculos(plano);
+        return gravarEAuditar(plano, antes);
     }
 
     private static void preencher(Plano plano, ConvenioAdesao convenio, ConvenioEntrada dados) {
@@ -178,11 +197,6 @@ class PlanoServico implements ConsultaEstrutura {
 
     private Plano paraAlterarVinculos(UUID id) {
         return planos.buscarParaAlterarVinculos(id).orElseThrow(PlanoServico::planoNaoEncontrado);
-    }
-
-    private PlanoSaida gravarVinculos(Plano plano) {
-        planos.saveAndFlush(plano);
-        return saida(plano);
     }
 
     private PlanoSaida saida(Plano plano) {

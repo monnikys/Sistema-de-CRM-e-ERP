@@ -1,0 +1,6 @@
+# Valores usados só nos testes automatizados, somados aos de src/main/resources.
+spring:
+  flyway:
+    placeholders:
+      # Usuário padrão do PostgreSQL em contêiner dos testes.
+      usuarioAplicacao: test
