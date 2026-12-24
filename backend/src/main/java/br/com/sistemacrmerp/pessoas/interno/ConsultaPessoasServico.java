@@ -50,6 +50,12 @@ class ConsultaPessoasServico implements ConsultaPessoas {
     public Optional<PessoaInscrita> inscricoes(UUID id) {
         return pessoas.findById(id).map(pessoa -> new PessoaInscrita(pessoa.id, pessoa.nome,
                 pessoa.inscricoes.stream()
-                        .map(inscricao -> new PlanoInscrito(inscricao.planoId, inscricao.patrocinadorId)).toList()));
+                        .map(inscricao -> new PlanoInscrito(inscricao.planoId, inscricao.patrocinadorId,
+                                inscricao.situacao == SituacaoInscricao.DESLIGADO)).toList()));
+    }
+
+    @Override
+    public List<InscritoNoPlano> inscritos(UUID planoId) {
+        return pessoas.inscritos(planoId);
     }
 }

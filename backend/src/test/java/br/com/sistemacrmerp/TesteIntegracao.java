@@ -47,7 +47,8 @@ abstract class TesteIntegracao {
     protected void limparBanco() {
         jdbc.execute("TRUNCATE entidade, plano, regulamento, patrocinador, convenio_adesao, pessoa, inscricao, "
                 + "autorizacao_acesso, tratamento_dados, pedido_titular, carga, carga_linha, "
-                + "oportunidade, atividade, proposta_adesao, atendimento, andamento_atendimento");
+                + "oportunidade, atividade, proposta_adesao, atendimento, andamento_atendimento, "
+                + "regra_cobranca, cobranca_programada, cobranca, recebimento, andamento_cobranca");
     }
 
     protected MvcTestResult chamar(String perfil, HttpMethod metodo, String caminho, String corpo) {

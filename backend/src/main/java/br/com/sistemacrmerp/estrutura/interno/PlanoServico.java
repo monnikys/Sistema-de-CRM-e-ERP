@@ -220,6 +220,13 @@ class PlanoServico implements ConsultaEstrutura {
 
     @Override
     @Transactional(readOnly = true)
+    public boolean vinculados(UUID planoId, UUID patrocinadorId) {
+        return planos.findById(planoId).stream().flatMap(plano -> plano.convenios.stream())
+                .anyMatch(convenio -> convenio.patrocinador.id.equals(patrocinadorId));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public boolean beneficioDefinido(UUID planoId) {
         return planos.findById(planoId).orElseThrow(PlanoServico::planoNaoEncontrado).modalidade == Modalidade.BD;
     }

@@ -33,6 +33,8 @@ class ConfiguracaoSeguranca {
     private static final String[] ADESAO = {"administrador", "gestor", "atendente"};
     /** Equipe do fundo que atende; o RH do patrocinador não vê pedidos nem reclamações dos empregados. */
     private static final String[] ATENDIMENTO = {"administrador", "gestor", "atendente"};
+    /** Equipe do fundo que consulta cobranças; o RH do patrocinador não vê débitos dos participantes. */
+    private static final String[] COBRANCA = {"administrador", "gestor", "atendente"};
     private static final String[] ESCRITA = {"administrador", "gestor"};
 
     @Bean
@@ -60,6 +62,10 @@ class ConfiguracaoSeguranca {
                         .requestMatchers("/api/atendimentos/assuntos/**", "/api/atendimentos/*/prazo")
                         .hasAnyRole(ESCRITA)
                         .requestMatchers("/api/atendimentos/**").hasAnyRole(ATENDIMENTO)
+                        .requestMatchers(HttpMethod.GET, "/api/cobrancas/**").hasAnyRole(COBRANCA)
+                        .requestMatchers("/api/cobrancas/pesquisa", "/api/cobrancas/*/contatos")
+                        .hasAnyRole(COBRANCA)
+                        .requestMatchers("/api/cobrancas/**").hasAnyRole(ESCRITA)
                         // Rotas novas ficam fechadas até receberem uma regra própria.
                         .requestMatchers("/api/**").denyAll()
                         .anyRequest().authenticated())

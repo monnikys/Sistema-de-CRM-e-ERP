@@ -18,6 +18,9 @@ public interface ConsultaEstrutura {
 
     String nomePlano(UUID id);
 
+    /** Verifica se há convênio de adesão, atual ou encerrado, entre o plano e o patrocinador. */
+    boolean vinculados(UUID planoId, UUID patrocinadorId);
+
     /** Indica se o plano é de benefício definido (BD), sem saldo de conta individual. */
     boolean beneficioDefinido(UUID planoId);
 

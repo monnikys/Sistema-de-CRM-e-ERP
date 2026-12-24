@@ -26,10 +26,16 @@ public interface ConsultaPessoas {
     /** Nome da pessoa e planos em que ela tem inscrição, em qualquer situação. */
     Optional<PessoaInscrita> inscricoes(UUID id);
 
+    /** Quem pode ser cobrado em um plano: todas as inscrições, exceto as de desligados. */
+    List<InscritoNoPlano> inscritos(UUID planoId);
+
+    record InscritoNoPlano(UUID pessoaId, String nome, UUID patrocinadorId) {
+    }
+
     record PessoaInscrita(UUID id, String nome, List<PlanoInscrito> inscricoes) {
     }
 
-    record PlanoInscrito(UUID planoId, UUID patrocinadorId) {
+    record PlanoInscrito(UUID planoId, UUID patrocinadorId, boolean desligado) {
     }
 
     record DadosTitular(UUID id, String cpf, String nome, LocalDate dataNascimento, String email, String telefone,

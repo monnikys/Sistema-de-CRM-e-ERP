@@ -13,6 +13,7 @@ import br.com.sistemacrmerp.atendimento.ConsultaAtendimento;
 import br.com.sistemacrmerp.auditoria.Acao;
 import br.com.sistemacrmerp.auditoria.Diferencas;
 import br.com.sistemacrmerp.auditoria.TrilhaAuditoria;
+import br.com.sistemacrmerp.cobranca.ConsultaCobranca;
 import br.com.sistemacrmerp.comum.ConflitoExcecao;
 import br.com.sistemacrmerp.comum.NaoEncontradoExcecao;
 import br.com.sistemacrmerp.comum.Pagina;
@@ -46,16 +47,19 @@ class PrivacidadeServico {
     private final ConsultaPessoas pessoas;
     private final ConsultaAdesao adesoes;
     private final ConsultaAtendimento atendimentos;
+    private final ConsultaCobranca cobrancas;
     private final TrilhaAuditoria trilha;
     private final Clock relogio;
 
     PrivacidadeServico(TratamentoRepositorio tratamentos, PedidoRepositorio pedidos, ConsultaPessoas pessoas,
-            ConsultaAdesao adesoes, ConsultaAtendimento atendimentos, TrilhaAuditoria trilha, Clock relogio) {
+            ConsultaAdesao adesoes, ConsultaAtendimento atendimentos, ConsultaCobranca cobrancas,
+            TrilhaAuditoria trilha, Clock relogio) {
         this.tratamentos = tratamentos;
         this.pedidos = pedidos;
         this.pessoas = pessoas;
         this.adesoes = adesoes;
         this.atendimentos = atendimentos;
+        this.cobrancas = cobrancas;
         this.trilha = trilha;
         this.relogio = relogio;
     }
@@ -146,7 +150,7 @@ class PrivacidadeServico {
         trilha.registrar(Acao.CONSULTA, "relatorio-titular", pessoaId, List.of(pessoaId),
                 Map.of("dadosCompletos", true));
         return new RelatorioTitular(relogio.instant(), titular, adesoes.porCpf(titular.cpf()),
-                atendimentos.porPessoa(pessoaId), listarTratamentos());
+                atendimentos.porPessoa(pessoaId), cobrancas.porPessoa(pessoaId), listarTratamentos());
     }
 
     private static TratamentoSaida saida(TratamentoDados item) {
