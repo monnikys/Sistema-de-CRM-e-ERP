@@ -18,6 +18,12 @@ public interface ConsultaEstrutura {
 
     String nomePlano(UUID id);
 
+    /** Indica se o plano é de benefício definido (BD), sem saldo de conta individual. */
+    boolean beneficioDefinido(UUID planoId);
+
+    /** Identificação do regulamento em vigor no plano na data informada. */
+    Optional<String> regulamentoVigente(UUID planoId, LocalDate data);
+
     String nomePatrocinador(UUID id);
 
     /** Localiza o plano pelo CNPB, com ou sem pontuação. */

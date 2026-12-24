@@ -220,6 +220,21 @@ class PlanoServico implements ConsultaEstrutura {
 
     @Override
     @Transactional(readOnly = true)
+    public boolean beneficioDefinido(UUID planoId) {
+        return planos.findById(planoId).orElseThrow(PlanoServico::planoNaoEncontrado).modalidade == Modalidade.BD;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<String> regulamentoVigente(UUID planoId, LocalDate data) {
+        return planos.findById(planoId).orElseThrow(PlanoServico::planoNaoEncontrado).regulamentos.stream()
+                .filter(regulamento -> !regulamento.inicioVigencia.isAfter(data))
+                .max(Comparator.comparing((Regulamento regulamento) -> regulamento.inicioVigencia))
+                .map(regulamento -> regulamento.identificacao);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public String nomePatrocinador(UUID id) {
         return patrocinadores.findById(id)
                 .orElseThrow(() -> new NaoEncontradoExcecao("Patrocinador não encontrado.")).razaoSocial;

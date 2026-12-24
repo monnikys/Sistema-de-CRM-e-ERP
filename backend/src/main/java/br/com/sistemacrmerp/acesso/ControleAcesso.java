@@ -9,6 +9,9 @@ public interface ControleAcesso {
 
     Escopo escopoAtual();
 
+    /** Login do usuário atual, em minúsculas. */
+    String loginAtual();
+
     /** Verifica se o usuário atual tem ao menos um dos perfis. */
     boolean possuiPerfil(String... perfis);
 

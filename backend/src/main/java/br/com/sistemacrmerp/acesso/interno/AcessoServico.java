@@ -51,12 +51,17 @@ class AcessoServico implements ControleAcesso {
         if (possuiPerfil("administrador", "encarregado")) {
             return Escopo.TOTAL;
         }
-        List<Autorizacao> permitidas = autorizacoes.findByLogin(normalizar(autenticacao().getName())).stream()
+        List<Autorizacao> permitidas = autorizacoes.findByLogin(loginAtual()).stream()
                 .map(item -> new Autorizacao(item.planoId, item.patrocinadorId)).toList();
         if (permitidas.isEmpty() && !possuiPerfil("rh-patrocinador")) {
             return Escopo.TOTAL;
         }
         return new Escopo(false, permitidas);
+    }
+
+    @Override
+    public String loginAtual() {
+        return normalizar(autenticacao().getName());
     }
 
     @Override
