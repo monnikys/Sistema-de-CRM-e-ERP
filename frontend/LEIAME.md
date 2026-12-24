@@ -23,3 +23,5 @@ Os endereços do Keycloak podem ser alterados copiando `.env.exemplo` para `.env
 | `VITE_IDENTIDADE_URL` | Endereço do Keycloak | `http://localhost:8180` |
 | `VITE_IDENTIDADE_REALM` | Realm do fundo | `fundo-demonstracao` |
 | `VITE_IDENTIDADE_CLIENTE` | Cliente da interface web | `frontend-web` |
+
+Em contêiner, a mesma imagem serve a todos os fundos. O servidor web gera `/configuracao.js` na inicialização, com as variáveis `IDENTIDADE_URL`, `IDENTIDADE_REALM` e `IDENTIDADE_CLIENTE`, que têm precedência sobre as da tabela. A configuração do servidor está em `servidor/`.

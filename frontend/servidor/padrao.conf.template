@@ -1,0 +1,40 @@
+# Servidor web da interface. As variáveis IDENTIDADE_* são substituídas quando o contêiner inicia.
+server {
+    listen 8080;
+    root /usr/share/nginx/html;
+    server_tokens off;
+
+    # O navegador só carrega conteúdo da própria plataforma e do Keycloak do fundo.
+    add_header Content-Security-Policy "default-src 'self'; connect-src 'self' ${IDENTIDADE_URL}; frame-src 'self' ${IDENTIDADE_URL}; frame-ancestors 'self'; form-action 'self' ${IDENTIDADE_URL}; img-src 'self' data:; object-src 'none'; base-uri 'self'" always;
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "same-origin" always;
+    add_header Permissions-Policy "camera=(), geolocation=(), microphone=()" always;
+    add_header Cache-Control $politica_de_cache always;
+
+    location = /saude {
+        access_log off;
+        default_type text/plain;
+        return 200 "ok";
+    }
+
+    location = /configuracao.js {
+        default_type text/javascript;
+        return 200 'window.configuracaoPlataforma = { identidadeUrl: "${IDENTIDADE_URL}", identidadeRealm: "${IDENTIDADE_REALM}", identidadeCliente: "${IDENTIDADE_CLIENTE}" };';
+    }
+
+    location /assets/ {
+        try_files $uri =404;
+    }
+
+    # As demais rotas pertencem à aplicação de página única.
+    location / {
+        try_files $uri /index.html;
+    }
+}
+
+# Arquivos de assets/ têm nome único por versão; os demais são sempre conferidos.
+map $uri $politica_de_cache {
+    default      "no-cache";
+    ~^/assets/   "public, max-age=31536000, immutable";
+}

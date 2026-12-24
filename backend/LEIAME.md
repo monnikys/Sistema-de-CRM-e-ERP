@@ -55,4 +55,6 @@ A aplicação responde em `http://localhost:8080`. A verificação de saúde é 
 
 O comando `spring-boot:run` usa o perfil `local`, com chaves de desenvolvimento que estão no repositório. Nunca ative esse perfil em homologação ou produção. Sem ele, a aplicação só inicia com as chaves configuradas.
 
+Com o perfil `migracao`, a aplicação aplica as migrações e encerra. É assim que o pacote de implantação atualiza o banco: só essa tarefa recebe a senha do dono das tabelas, e a API roda com `SPRING_FLYWAY_ENABLED=false`.
+
 As migrações de banco ficam em `src/main/resources/db/migracao` (a migração 5, que cifra dados, é a classe `V5__Cifra_cpf_e_dados_bancarios`) e são aplicadas pelo Flyway na inicialização.
