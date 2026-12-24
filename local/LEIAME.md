@@ -27,13 +27,15 @@ Todos os usuários têm a senha `senha-local`. O funcionamento do login está em
 
 ## Dados de demonstração
 
-Com o banco vazio e o backend já iniciado ao menos uma vez (é ele que cria as tabelas), carregue um fundo com um plano BD, um plano CD, dois patrocinadores e três participantes fictícios:
+Com o banco vazio e o backend já iniciado ao menos uma vez (é ele que cria as tabelas), carregue um fundo com um plano BD, um plano CD, dois patrocinadores, três participantes e quatro oportunidades de adesão, todos fictícios:
 
 ```bash
 docker compose exec -T postgres psql -U proprietario -d sistema_crm_erp -v ON_ERROR_STOP=1 < postgres/dados-demonstracao.sql
 ```
 
 O usuário `rh.teste` fica autorizado a ver só a segunda patrocinadora. Para testar a importação, entre como `gestora.teste` e envie [participantes-demonstracao.csv](importacao/participantes-demonstracao.csv) na tela Cargas: oito linhas são aceitas e duas, rejeitadas de propósito.
+
+Para testar a adesão, preencha e envie uma proposta como `atendente.teste` e aprove-a como `gestora.teste`: quem envia não pode decidir.
 
 ## Recomeçar do zero
 

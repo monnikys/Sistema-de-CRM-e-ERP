@@ -1,5 +1,5 @@
 -- Fundo fictício para desenvolvimento: um plano BD fechado, um plano CD ativo, dois
--- patrocinadores, três participantes e o inventário de tratamentos.
+-- patrocinadores, três participantes, quatro oportunidades de adesão e o inventário de tratamentos.
 -- Os CPFs (529.982.247-25, 111.444.777-35 e 123.456.789-09) estão cifrados com as chaves locais.
 -- Todos os nomes e números são inventados. Use apenas em um banco local vazio (veja LEIAME.md).
 BEGIN;
@@ -52,5 +52,29 @@ INSERT INTO tratamento_dados (id, finalidade, dados, origem, base_legal, compart
      'EXECUCAO_DE_CONTRATO', 'Patrocinador do plano', 'A definir pelo fundo', 0),
     ('00000000-0000-4000-8000-000000000082', 'Pagamento de benefícios (exemplo)', 'Banco, agência e conta', 'O próprio titular',
      'EXECUCAO_DE_CONTRATO', 'Banco pagador', 'A definir pelo fundo', 0);
+
+-- Funil de adesão ao plano CD. A primeira pessoa está com o contato atrasado.
+INSERT INTO oportunidade (id, nome, email, telefone, plano_id, patrocinador_id, origem, etapa, motivo_perda,
+                          responsavel, criada_em, atualizada_em, versao)
+SELECT ('00000000-0000-4000-8000-00000000009' || numero)::uuid, nome, email, telefone,
+       '00000000-0000-4000-8000-000000000022', '00000000-0000-4000-8000-000000000011', origem, etapa, motivo,
+       'atendente.teste', now() - interval '10 days', now() - numero * interval '1 day', 0
+FROM (VALUES
+    (1, 'Interessada Fictícia Um', 'um@exemplo.com.br', '(61) 5555-0001', 'INDICACAO_DO_PATROCINADOR', 'NOVA', NULL),
+    (2, 'Interessado Fictício Dois', 'dois@exemplo.com.br', NULL, 'EVENTO', 'CONTATADA', NULL),
+    (3, 'Interessada Fictícia Três', NULL, '(61) 5555-0003', 'INICIATIVA_PROPRIA', 'INTERESSADA', NULL),
+    (4, 'Interessado Fictício Quatro', 'quatro@exemplo.com.br', NULL, 'CAMPANHA', 'PERDIDA', 'POSSUI_OUTRO_PLANO')
+) AS exemplo (numero, nome, email, telefone, origem, etapa, motivo);
+
+INSERT INTO atividade (id, oportunidade_id, tipo, descricao, data, criada_por) VALUES
+    ('00000000-0000-4000-8000-0000000000a1', '00000000-0000-4000-8000-000000000091', 'LIGACAO',
+     'Apresentar o plano', current_date - 2, 'atendente.teste'),
+    ('00000000-0000-4000-8000-0000000000a2', '00000000-0000-4000-8000-000000000093', 'REUNIAO',
+     'Tirar dúvidas sobre a contribuição', current_date + 3, 'atendente.teste');
+
+INSERT INTO tratamento_dados (id, finalidade, dados, origem, base_legal, compartilhamento, prazo_guarda, versao) VALUES
+    ('00000000-0000-4000-8000-000000000083', 'Oferta de adesão ao plano (exemplo)',
+     'Nome, contato, histórico de conversas e proposta de adesão', 'Patrocinador e o próprio titular',
+     'LEGITIMO_INTERESSE', NULL, 'A definir pelo fundo', 0);
 
 COMMIT;
