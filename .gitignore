@@ -13,6 +13,7 @@ frontend/coverage/
 *.tfstate
 *.tfstate.*
 *.tfvars
+*.tfbackend
 !*.exemplo.tfvars
 
 # Variáveis de ambiente e segredos locais
