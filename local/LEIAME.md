@@ -27,7 +27,7 @@ Todos os usuários têm a senha `senha-local`. O funcionamento do login está em
 
 ## Dados de demonstração
 
-Com o banco vazio e o backend já iniciado ao menos uma vez (é ele que cria as tabelas), carregue um fundo com um plano BD, um plano CD, dois patrocinadores, três participantes, quatro oportunidades de adesão e quatro atendimentos, todos fictícios:
+Com o banco vazio e o backend já iniciado ao menos uma vez (é ele que cria as tabelas), carregue um fundo com um plano BD, um plano CD, dois patrocinadores, três participantes, quatro oportunidades de adesão, quatro atendimentos e quatro cobranças, todos fictícios:
 
 ```bash
 docker compose exec -T postgres psql -U proprietario -d sistema_crm_erp -v ON_ERROR_STOP=1 < postgres/dados-demonstracao.sql
@@ -38,6 +38,8 @@ O usuário `rh.teste` fica autorizado a ver só a segunda patrocinadora. Para te
 Para testar a adesão, preencha e envie uma proposta como `atendente.teste` e aprove-a como `gestora.teste`: quem envia não pode decidir.
 
 Para testar o atendimento, entre como `atendente.teste` e abra a tela Atendimento, que já traz um caso atrasado. Quem carregou os dados antes deste módulo não precisa recriar o banco: basta registrar um atendimento novo.
+
+Para testar a cobrança, entre como `gestora.teste` e abra a tela Cobrança, que já traz duas cobranças vencidas. Quem carregou os dados antes deste módulo não precisa recriar o banco: defina a regra em "Regras dos planos", programe um valor mensal na ficha de um participante e gere as cobranças do mês.
 
 ## Recomeçar do zero
 

@@ -1,6 +1,6 @@
 -- Fundo fictício para desenvolvimento: um plano BD fechado, um plano CD ativo, dois
--- patrocinadores, três participantes, quatro oportunidades de adesão, quatro atendimentos e o
--- inventário de tratamentos.
+-- patrocinadores, três participantes, quatro oportunidades de adesão, quatro atendimentos, quatro
+-- cobranças e o inventário de tratamentos.
 -- Os CPFs (529.982.247-25, 111.444.777-35 e 123.456.789-09) estão cifrados com as chaves locais.
 -- Todos os nomes e números são inventados. Use apenas em um banco local vazio (veja LEIAME.md).
 BEGIN;
@@ -40,7 +40,7 @@ INSERT INTO inscricao (id, pessoa_id, plano_id, patrocinador_id, matricula, situ
     ('00000000-0000-4000-8000-000000000061', '00000000-0000-4000-8000-000000000051', '00000000-0000-4000-8000-000000000021', '00000000-0000-4000-8000-000000000011', '1001', 'ASSISTIDO', '1995-03-01'),
     ('00000000-0000-4000-8000-000000000062', '00000000-0000-4000-8000-000000000051', '00000000-0000-4000-8000-000000000022', '00000000-0000-4000-8000-000000000011', '1001', 'ATIVO', '2010-03-01'),
     ('00000000-0000-4000-8000-000000000063', '00000000-0000-4000-8000-000000000052', '00000000-0000-4000-8000-000000000022', '00000000-0000-4000-8000-000000000011', '2002', 'ATIVO', '2012-07-01'),
-    ('00000000-0000-4000-8000-000000000064', '00000000-0000-4000-8000-000000000053', '00000000-0000-4000-8000-000000000022', '00000000-0000-4000-8000-000000000012', '3003', 'ATIVO', '2015-04-01');
+    ('00000000-0000-4000-8000-000000000064', '00000000-0000-4000-8000-000000000053', '00000000-0000-4000-8000-000000000022', '00000000-0000-4000-8000-000000000012', '3003', 'AUTOPATROCINADO', '2015-04-01');
 
 -- O usuário rh.teste só vê os participantes da segunda patrocinadora.
 INSERT INTO autorizacao_acesso (id, login, patrocinador_id) VALUES
@@ -114,5 +114,59 @@ INSERT INTO tratamento_dados (id, finalidade, dados, origem, base_legal, compart
     ('00000000-0000-4000-8000-000000000084', 'Atendimento a participantes (exemplo)',
      'Nome, contato, pedido, histórico e resposta', 'O próprio titular ou seu representante',
      'OBRIGACAO_LEGAL', NULL, 'A definir pelo fundo', 0);
+
+-- Cobrança: regra dos dois planos, com percentuais de exemplo, e uma cobrança mensal programada.
+INSERT INTO regra_cobranca (plano_id, dia_vencimento, mes_seguinte, multa_percentual, juros_mensal, dias_notificacao,
+                            dias_regularizacao, versao) VALUES
+    ('00000000-0000-4000-8000-000000000021', 10, true, 2, 1, 30, 30, 0),
+    ('00000000-0000-4000-8000-000000000022', 10, true, 2, 1, 30, 30, 0);
+
+INSERT INTO cobranca_programada (id, pessoa_id, plano_id, patrocinador_id, contribuicao_participante,
+                                 contribuicao_patronal, contribuicao_extraordinaria, custeio_administrativo, inicio,
+                                 versao) VALUES
+    ('00000000-0000-4000-8000-0000000000d1', '00000000-0000-4000-8000-000000000053',
+     '00000000-0000-4000-8000-000000000022', '00000000-0000-4000-8000-000000000012', 450, 450, 0, 36,
+     date_trunc('month', current_date), 0);
+
+-- Duas vencidas, uma delas com o prazo da notificação encerrado, uma a vencer e uma paga.
+INSERT INTO cobranca (id, numero, pessoa_id, nome, plano_id, patrocinador_id, competencia, contribuicao_participante,
+                      contribuicao_patronal, contribuicao_extraordinaria, custeio_administrativo, atualizacao, vencimento,
+                      limite_pagamento, multa_percentual, juros_mensal, notificar_em, dias_regularizacao, notificada_em,
+                      regularizar_ate, situacao, saldo, data_quitacao, criada_por, criada_em, atualizada_em, versao)
+SELECT ('00000000-0000-4000-8000-0000000000e' || exemplo.numero)::uuid, nextval('cobranca_numero'), pessoa::uuid, nome,
+       '00000000-0000-4000-8000-000000000022', patrocinador::uuid,
+       date_trunc('month', vencimento) - interval '1 month', participante, patronal, 0, custeio, 0, vencimento, limite,
+       2, 1, limite + 30, 30, notificada, notificada + 30, situacao,
+       CASE WHEN situacao = 'ABERTA' THEN participante + patronal + custeio ELSE 0 END,
+       CASE WHEN situacao = 'PAGA' THEN vencimento END, 'gestora.teste', vencimento - interval '20 days', now(), 0
+FROM (VALUES
+    (1, '00000000-0000-4000-8000-000000000053', 'Participante Fictícia Três', '00000000-0000-4000-8000-000000000012',
+     450, 450, 36, current_date - 75, current_date - 40, 'ABERTA'),
+    (2, '00000000-0000-4000-8000-000000000053', 'Participante Fictícia Três', '00000000-0000-4000-8000-000000000012',
+     450, 450, 36, current_date - 45, NULL, 'ABERTA'),
+    (3, NULL, 'Empresa Patrocinadora Exemplo', '00000000-0000-4000-8000-000000000011',
+     24000, 24000, 1920, current_date + 10, NULL, 'ABERTA'),
+    (4, NULL, 'Empresa Patrocinadora Exemplo', '00000000-0000-4000-8000-000000000011',
+     23500, 23500, 1880, current_date - 20, NULL, 'PAGA')
+) AS exemplo (numero, pessoa, nome, patrocinador, participante, patronal, custeio, vencimento, notificada, situacao)
+-- O sábado e o domingo passam para a segunda-feira; os feriados são ignorados nestes exemplos.
+CROSS JOIN LATERAL (SELECT vencimento + CASE extract(isodow FROM vencimento) WHEN 6 THEN 2 WHEN 7 THEN 1 ELSE 0 END)
+    AS prazo (limite)
+ORDER BY exemplo.numero;
+
+INSERT INTO recebimento (id, cobranca_id, data, valor, meio, identificacao, registrado_por, registrado_em) VALUES
+    ('00000000-0000-4000-8000-0000000000f1', '00000000-0000-4000-8000-0000000000e4', current_date - 20, 48880,
+     'TRANSFERENCIA', 'TED 000123', 'gestora.teste', now() - interval '19 days');
+
+INSERT INTO andamento_cobranca (id, cobranca_id, ordem, tipo, descricao, autor, momento) VALUES
+    ('00000000-0000-4000-8000-0000000000f2', '00000000-0000-4000-8000-0000000000e1', 1, 'NOTIFICACAO',
+     'Carta com aviso de recebimento.', 'gestora.teste', now() - interval '40 days'),
+    ('00000000-0000-4000-8000-0000000000f3', '00000000-0000-4000-8000-0000000000e4', 1, 'RECEBIMENTO',
+     'R$ 48.880,00.', 'gestora.teste', now() - interval '19 days');
+
+INSERT INTO tratamento_dados (id, finalidade, dados, origem, base_legal, compartilhamento, prazo_guarda, versao) VALUES
+    ('00000000-0000-4000-8000-000000000085', 'Cobrança de contribuições (exemplo)',
+     'Nome, valores devidos, pagamentos, notificações e contatos', 'O próprio titular, o patrocinador e o banco',
+     'EXECUCAO_DE_CONTRATO', NULL, 'A definir pelo fundo', 0);
 
 COMMIT;
