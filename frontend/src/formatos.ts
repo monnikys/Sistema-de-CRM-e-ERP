@@ -44,6 +44,8 @@ export const ACOES_AUDITORIA: Record<string, string> = {
 
 export const RECURSOS_AUDITORIA: Record<string, string> = {
   api: 'Sistema',
+  'assunto-atendimento': 'Assunto de atendimento',
+  atendimento: 'Atendimento',
   atividade: 'Contato de adesão',
   auditoria: 'Trilha de auditoria',
   autorizacao: 'Autorização de acesso',
@@ -145,6 +147,47 @@ export const REGIMES_TRIBUTARIOS: Record<string, string> = {
   REGRESSIVO: 'Regressivo',
 };
 
+export const TIPOS_ATENDIMENTO: Record<string, string> = {
+  SOLICITACAO: 'Solicitação',
+  INFORMACAO: 'Pedido de informação',
+  RECLAMACAO: 'Reclamação',
+  SUGESTAO: 'Sugestão',
+  ELOGIO: 'Elogio',
+};
+
+export const CANAIS: Record<string, string> = {
+  TELEFONE: 'Telefone',
+  EMAIL: 'E-mail',
+  MENSAGEM: 'Mensagem',
+  PRESENCIAL: 'Presencial',
+  SITE: 'Site',
+  CARTA: 'Carta',
+};
+
+export const SITUACOES_ATENDIMENTO: Record<string, string> = {
+  ABERTO: 'Em aberto',
+  AGUARDANDO: 'Aguardando a pessoa',
+  CONCLUIDO: 'Concluído',
+};
+
+export const RESULTADOS_ATENDIMENTO: Record<string, string> = {
+  ATENDIDO: 'Atendido',
+  NEGADO: 'Negado',
+  CANCELADO: 'Cancelado',
+};
+
+export const TIPOS_ANDAMENTO: Record<string, string> = {
+  ANOTACAO: 'Anotação interna',
+  CONTATO: 'Contato com a pessoa',
+  ENCAMINHAMENTO: 'Encaminhamento',
+  ESPERA: 'Passou a aguardar a pessoa',
+  RETOMADA: 'Retomada',
+  CLASSIFICACAO: 'Nova classificação',
+  PRAZO: 'Novo prazo',
+  CONCLUSAO: 'Conclusão',
+  REABERTURA: 'Reabertura',
+};
+
 /** Data e hora no fuso de Brasília, o mesmo usado pelo backend. */
 export function formatarMomento(momento: string): string {
   return new Date(momento).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
@@ -170,4 +213,8 @@ export function hoje(): string {
 
 export function formatarPercentual(valor: number): string {
   return `${valor.toLocaleString('pt-BR')}%`;
+}
+
+export function formatarDias(dias: number): string {
+  return dias === 1 ? '1 dia' : `${dias} dias`;
 }

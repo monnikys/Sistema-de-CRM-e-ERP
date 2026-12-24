@@ -294,13 +294,143 @@ describe('Aplicacao', () => {
     });
   });
 
+  describe('atendimento', () => {
+    const resumo = {
+      id: 't1',
+      protocolo: '2026.000007',
+      pessoaId: 'a1',
+      nome: 'Ana Souza',
+      assunto: 'Extrato e saldo',
+      tipo: 'INFORMACAO',
+      situacao: 'ABERTO',
+      resultado: null,
+      responsavel: 'atendente.teste',
+      recebidoEm: '2026-01-05',
+      prazo: '2026-01-10',
+      atrasado: true,
+      dataConclusao: null,
+    };
+    const atendimento = {
+      ...resumo,
+      representante: null,
+      email: null,
+      telefone: '(61) 5555-0001',
+      planoId: 'p1',
+      plano: 'Plano CD',
+      patrocinador: 'Empresa',
+      canal: 'TELEFONE',
+      assuntoId: 's1',
+      descricao: 'Pediu o extrato',
+      limitePrazo: '2026-02-04',
+      resposta: null,
+      criadoPor: 'atendente.teste',
+      criadoEm: '2026-01-05T12:00:00Z',
+      versao: 2,
+      andamentos: [],
+    };
+    const assuntos = {
+      'GET /api/atendimentos/assuntos': {
+        corpo: [
+          { id: 's1', nome: 'Extrato e saldo', prazoDias: 5, ativo: true, versao: 0 },
+          { id: 's2', nome: 'Assunto antigo', prazoDias: 5, ativo: false, versao: 0 },
+        ],
+      },
+    };
+
+    it('mostra os prazos e pesquisa sem colocar o texto no endereço', async () => {
+      const buscar = simularApi(['atendente'], {
+        ...assuntos,
+        'GET /api/atendimentos/painel': {
+          corpo: { pendentes: 4, atrasados: 1, vencemEmBreve: 2, concluidos: 3, concluidosNoPrazo: 2, assuntos: [] },
+        },
+        'POST /api/atendimentos/pesquisa': { corpo: { itens: [resumo], numero: 0, tamanho: 20, total: 1 } },
+      });
+      renderizar({ situacao: 'autenticado' }, '/atendimento');
+
+      expect(await screen.findByText('67%')).toBeInTheDocument();
+      expect(await screen.findByText('10/01/2026 (atrasado)')).toBeInTheDocument();
+      await userEvent.type(screen.getByLabelText('Protocolo ou nome'), 'Ana');
+      await userEvent.click(screen.getByLabelText('Só os atrasados'));
+      await userEvent.click(screen.getByRole('button', { name: 'Pesquisar' }));
+
+      expect(await screen.findByRole('link', { name: '2026.000007' })).toBeInTheDocument();
+      const [, opcoes] = buscar.mock.calls.at(-1)!;
+      expect(JSON.parse(opcoes.body as string)).toMatchObject({ texto: 'Ana', somenteAtrasados: true, situacao: null });
+    });
+
+    it('registra pelo participante, com o único plano já escolhido', async () => {
+      const buscar = simularApi(['atendente'], {
+        ...assuntos,
+        'GET /api/participantes/a1': {
+          corpo: {
+            id: 'a1',
+            nome: 'Ana Souza',
+            email: null,
+            telefone: '(61) 5555-0001',
+            inscricoes: [{ id: 'i1', planoId: 'p1', patrocinadorId: 'e1' }],
+          },
+        },
+        'GET /api/planos': { corpo: [PLANO] },
+        'GET /api/patrocinadores': { corpo: [{ id: 'e1', razaoSocial: 'Empresa' }] },
+        'POST /api/atendimentos': { situacao: 201, corpo: atendimento },
+        'GET /api/atendimentos/t1': { corpo: atendimento },
+      });
+      renderizar({ situacao: 'autenticado' }, '/atendimento/novo?pessoaId=a1');
+
+      await userEvent.selectOptions(await screen.findByLabelText('Tipo'), 'Pedido de informação');
+      expect(screen.queryByRole('option', { name: /Assunto antigo/ })).not.toBeInTheDocument();
+      await userEvent.selectOptions(screen.getByLabelText('Assunto'), 'Extrato e saldo (prazo: 5 dias)');
+      await userEvent.selectOptions(screen.getByLabelText('Canal'), 'Telefone');
+      await userEvent.type(screen.getByLabelText('Descrição'), 'Pediu o extrato');
+      expect(screen.queryByLabelText('Resposta dada')).not.toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Registrar' }));
+
+      expect(await screen.findByRole('heading', { name: 'Protocolo 2026.000007' })).toBeInTheDocument();
+      const [, opcoes] = buscar.mock.calls.find(([, { method }]) => method === 'POST')!;
+      expect(JSON.parse(opcoes.body as string)).toMatchObject({
+        pessoaId: 'a1',
+        planoId: 'p1',
+        patrocinadorId: 'e1',
+        telefone: '(61) 5555-0001',
+        resposta: null,
+      });
+    });
+
+    it('conclui com a versão lida e só oferece a mudança de prazo a quem pode', async () => {
+      const concluido = {
+        ...atendimento,
+        situacao: 'CONCLUIDO',
+        resultado: 'ATENDIDO',
+        resposta: 'Extrato enviado',
+        dataConclusao: '2026-01-12',
+        atrasado: false,
+      };
+      const buscar = simularApi(['atendente'], {
+        ...assuntos,
+        'GET /api/atendimentos/t1': { corpo: atendimento },
+        'PUT /api/atendimentos/t1/conclusao': { corpo: concluido },
+      });
+      renderizar({ situacao: 'autenticado' }, '/atendimento/t1');
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Concluir' }));
+      await userEvent.selectOptions(screen.getByLabelText('Resultado'), 'Atendido');
+      await userEvent.type(screen.getByLabelText('Resposta dada à pessoa'), 'Extrato enviado');
+      await userEvent.click(screen.getByRole('button', { name: 'Concluir' }));
+
+      expect(await screen.findByRole('button', { name: 'Reabrir' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Alterar prazo' })).not.toBeInTheDocument();
+      const [, opcoes] = buscar.mock.calls.find(([, { method }]) => method === 'PUT')!;
+      expect(JSON.parse(opcoes.body as string)).toEqual({ resultado: 'ATENDIDO', resposta: 'Extrato enviado', versao: 2 });
+    });
+  });
+
   it('mostra no menu só o que cada perfil pode abrir', async () => {
     simularApi(['auditor'], { 'GET /api/planos': { corpo: [] } });
     renderizar({ situacao: 'autenticado' }, '/planos');
 
     const menu = await screen.findByRole('navigation');
     expect(within(menu).getByRole('link', { name: 'Auditoria' })).toBeInTheDocument();
-    for (const nome of ['Adesão', 'Participantes', 'Cargas', 'Privacidade', 'Acessos']) {
+    for (const nome of ['Adesão', 'Atendimento', 'Participantes', 'Cargas', 'Privacidade', 'Acessos']) {
       expect(within(menu).queryByRole('link', { name: nome })).not.toBeInTheDocument();
     }
   });

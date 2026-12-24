@@ -202,6 +202,23 @@ export interface RelatorioTitular {
       motivo: string | null;
     }[];
   }[];
+  atendimentos: {
+    protocolo: string;
+    recebidoEm: string;
+    tipo: string;
+    canal: string;
+    assunto: string;
+    plano: string | null;
+    representante: string | null;
+    email: string | null;
+    telefone: string | null;
+    descricao: string;
+    situacao: string;
+    resultado: string | null;
+    resposta: string | null;
+    dataConclusao: string | null;
+    andamentos: { momento: string; tipo: string; descricao: string }[];
+  }[];
   tratamentos: Tratamento[];
 }
 
@@ -279,4 +296,57 @@ export interface AgendaItem {
   email: string | null;
   responsavel: string;
   atividade: Atividade;
+}
+
+export interface AssuntoAtendimento {
+  id: string;
+  nome: string;
+  prazoDias: number;
+  ativo: boolean;
+  versao: number;
+}
+
+export interface AtendimentoResumo {
+  id: string;
+  protocolo: string;
+  /** Nulo quando a pessoa atendida não tem cadastro. */
+  pessoaId: string | null;
+  nome: string;
+  assunto: string;
+  tipo: string;
+  situacao: string;
+  resultado: string | null;
+  responsavel: string;
+  recebidoEm: string;
+  prazo: string;
+  atrasado: boolean;
+  dataConclusao: string | null;
+}
+
+export interface Atendimento extends AtendimentoResumo {
+  representante: string | null;
+  email: string | null;
+  telefone: string | null;
+  planoId: string | null;
+  plano: string | null;
+  patrocinador: string | null;
+  canal: string;
+  assuntoId: string;
+  descricao: string;
+  /** Data máxima permitida pela norma; nula quando não há limite. */
+  limitePrazo: string | null;
+  resposta: string | null;
+  criadoPor: string;
+  criadoEm: string;
+  versao: number;
+  andamentos: { tipo: string; descricao: string; autor: string; momento: string }[];
+}
+
+export interface PainelAtendimento {
+  pendentes: number;
+  atrasados: number;
+  vencemEmBreve: number;
+  concluidos: number;
+  concluidosNoPrazo: number;
+  assuntos: { assuntoId: string; assunto: string; pendentes: number; atrasados: number; vencemEmBreve: number }[];
 }

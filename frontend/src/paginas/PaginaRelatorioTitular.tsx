@@ -5,6 +5,7 @@ import { Aguarde } from '../componentes/Aguarde';
 import { Tabela } from '../componentes/Tabela';
 import {
   BASES_LEGAIS,
+  CANAIS,
   ETAPAS,
   formatarData,
   formatarMomento,
@@ -12,8 +13,12 @@ import {
   MOTIVOS_PERDA,
   ORIGENS,
   REGIMES_TRIBUTARIOS,
+  RESULTADOS_ATENDIMENTO,
+  SITUACOES_ATENDIMENTO,
   SITUACOES_INSCRICAO,
   SITUACOES_PROPOSTA,
+  TIPOS_ANDAMENTO,
+  TIPOS_ATENDIMENTO,
   TIPOS_ATIVIDADE,
 } from '../formatos';
 
@@ -26,7 +31,7 @@ export function PaginaRelatorioTitular() {
     return <Aguarde erro={erro} />;
   }
 
-  const { titular, adesoes, tratamentos } = relatorio;
+  const { titular, adesoes, atendimentos, tratamentos } = relatorio;
   const conta = titular.contaBancaria;
   return (
     <>
@@ -118,6 +123,49 @@ export function PaginaRelatorioTitular() {
                 formatarData(proposta.dataAssinatura),
                 proposta.motivo,
               ],
+            }))}
+          />
+        </section>
+      ))}
+      {atendimentos.map((atendimento) => (
+        <section key={atendimento.protocolo}>
+          <div className="titulo">
+            <h2>Atendimento {atendimento.protocolo}</h2>
+          </div>
+          <dl>
+            <dt>Registro</dt>
+            <dd>
+              {TIPOS_ATENDIMENTO[atendimento.tipo]}, {formatarData(atendimento.recebidoEm)}, canal:{' '}
+              {CANAIS[atendimento.canal].toLowerCase()}
+            </dd>
+            <dt>Assunto</dt>
+            <dd>{[atendimento.assunto, atendimento.plano].filter(Boolean).join(', ')}</dd>
+            <dt>Contato informado</dt>
+            <dd>
+              {[atendimento.representante, atendimento.email, atendimento.telefone].filter(Boolean).join(', ') ||
+                'Não informado'}
+            </dd>
+            <dt>Descrição</dt>
+            <dd className="texto">{atendimento.descricao}</dd>
+            <dt>Situação</dt>
+            <dd>
+              {SITUACOES_ATENDIMENTO[atendimento.situacao]}
+              {atendimento.resultado &&
+                ` em ${formatarData(atendimento.dataConclusao)} (${RESULTADOS_ATENDIMENTO[atendimento.resultado].toLowerCase()})`}
+            </dd>
+            {atendimento.resposta && (
+              <>
+                <dt>Resposta</dt>
+                <dd className="texto">{atendimento.resposta}</dd>
+              </>
+            )}
+          </dl>
+          <Tabela
+            colunas={['Data', 'Andamento', 'Descrição']}
+            vazio="Nenhum andamento."
+            linhas={atendimento.andamentos.map((andamento, indice) => ({
+              id: String(indice),
+              celulas: [formatarMomento(andamento.momento), TIPOS_ANDAMENTO[andamento.tipo], andamento.descricao],
             }))}
           />
         </section>

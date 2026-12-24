@@ -4,11 +4,15 @@ import { Estrutura } from './componentes/Estrutura';
 import { PaginaAcessos } from './paginas/PaginaAcessos';
 import { PaginaAdesao } from './paginas/PaginaAdesao';
 import { PaginaAgenda } from './paginas/PaginaAgenda';
+import { PaginaAssuntos } from './paginas/PaginaAssuntos';
+import { PaginaAtendimento } from './paginas/PaginaAtendimento';
+import { PaginaAtendimentos } from './paginas/PaginaAtendimentos';
 import { PaginaAuditoria } from './paginas/PaginaAuditoria';
 import { PaginaCarga } from './paginas/PaginaCarga';
 import { PaginaCargas } from './paginas/PaginaCargas';
 import { PaginaEntrada } from './paginas/PaginaEntrada';
 import { PaginaEntidade } from './paginas/PaginaEntidade';
+import { PaginaNovoAtendimento } from './paginas/PaginaNovoAtendimento';
 import { PaginaOportunidade } from './paginas/PaginaOportunidade';
 import { PaginaParticipante } from './paginas/PaginaParticipante';
 import { PaginaParticipantes } from './paginas/PaginaParticipantes';
@@ -43,6 +47,10 @@ export function Aplicacao() {
             <Route path="adesao" element={<PaginaAdesao />} />
             <Route path="adesao/agenda" element={<PaginaAgenda />} />
             <Route path="adesao/:id" element={<PaginaOportunidade />} />
+            <Route path="atendimento" element={<PaginaAtendimentos />} />
+            <Route path="atendimento/novo" element={<PaginaNovoAtendimento />} />
+            <Route path="atendimento/assuntos" element={<PaginaAssuntos />} />
+            <Route path="atendimento/:id" element={<PaginaAtendimento />} />
             <Route path="participantes" element={<PaginaParticipantes />} />
             <Route path="participantes/:id" element={<PaginaParticipante />} />
             <Route path="participantes/:id/relatorio" element={<PaginaRelatorioTitular />} />

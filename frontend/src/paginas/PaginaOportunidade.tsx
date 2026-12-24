@@ -19,11 +19,11 @@ import {
   TIPOS_ATIVIDADE,
 } from '../formatos';
 import { ContextoSessao, usePermissoes } from '../sessao/contexto';
+import { AVISO_LGPD } from './avisos';
 import { camposOportunidade } from './camposOportunidade';
 
 const ETAPAS_MANUAIS = ['NOVA', 'CONTATADA', 'INTERESSADA', 'PERDIDA'];
 const DECISOES = { APROVAR: 'Aprovar e inscrever', DEVOLVER: 'Devolver para correção', RECUSAR: 'Recusar' };
-const AVISO_LGPD = 'Registre só o necessário. Não inclua dados de saúde nem opiniões sobre a pessoa.';
 
 type Edicao =
   | { tipo: 'dados' | 'etapa' | 'contato' | 'agendamento' }

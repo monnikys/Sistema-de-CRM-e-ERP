@@ -26,6 +26,7 @@ export function Estrutura() {
             <NavLink to="/planos">Planos</NavLink>
             <NavLink to="/patrocinadores">Patrocinadores</NavLink>
             {permissoes.verAdesao && <NavLink to="/adesao">Adesão</NavLink>}
+            {permissoes.verAtendimento && <NavLink to="/atendimento">Atendimento</NavLink>}
             {permissoes.verParticipantes && <NavLink to="/participantes">Participantes</NavLink>}
             {permissoes.editarFundo && <NavLink to="/cargas">Cargas</NavLink>}
             {permissoes.verPrivacidade && <NavLink to="/privacidade">Privacidade</NavLink>}

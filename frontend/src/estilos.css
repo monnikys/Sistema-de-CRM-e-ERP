@@ -306,3 +306,23 @@ pre {
   align-items: center;
   padding-bottom: 0.5rem;
 }
+
+.texto {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.indicadores {
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  margin-bottom: 1.25rem;
+}
+
+.indicadores div {
+  display: flex;
+  flex-direction: column;
+}
+
+.indicadores dd {
+  font-size: 1.5rem;
+  font-weight: 600;
+}

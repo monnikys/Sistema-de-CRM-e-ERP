@@ -16,6 +16,8 @@ export function permissoesDe(usuario: UsuarioAutenticado | null | undefined) {
     verParticipantes: possui('administrador', 'gestor', 'atendente', 'encarregado', 'rh-patrocinador'),
     /** Trabalhar o funil de adesão; analisar propostas exige também editar cadastros. */
     verAdesao: possui('administrador', 'gestor', 'atendente'),
+    /** Registrar e responder atendimentos; alterar prazos exige também editar cadastros. */
+    verAtendimento: possui('administrador', 'gestor', 'atendente'),
     verAuditoria: possui('administrador', 'auditor'),
     verPrivacidade: possui('administrador', 'encarregado'),
     administrarAcessos: possui('administrador'),

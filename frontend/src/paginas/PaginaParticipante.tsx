@@ -4,6 +4,7 @@ import { mensagemDeErro, useApi } from '../api/cliente';
 import { useConsulta } from '../api/useConsulta';
 import type { Inscricao, Participante, Patrocinador, Plano, PlanoResumo } from '../api/tipos';
 import { Aguarde } from '../componentes/Aguarde';
+import { AtendimentosDaPessoa } from '../componentes/AtendimentosDaPessoa';
 import { Formulario } from '../componentes/Formulario';
 import { Tabela } from '../componentes/Tabela';
 import { formatarData, SITUACOES_INSCRICAO, TIPOS_PEDIDO } from '../formatos';
@@ -21,7 +22,7 @@ export function PaginaParticipante() {
   const caminho = `/api/participantes/${useParams().id}`;
   const { chamar } = useApi();
   const navegar = useNavigate();
-  const { editarCadastros, verPrivacidade, verAuditoria } = usePermissoes();
+  const { editarCadastros, verAtendimento, verPrivacidade, verAuditoria } = usePermissoes();
   const { dados: participante, erro, definirDados } = useConsulta<Participante>(caminho);
   const { dados: planos, erro: erroPlanos } = useConsulta<PlanoResumo[]>('/api/planos');
   const { dados: patrocinadores, erro: erroPatrocinadores } = useConsulta<Patrocinador[]>('/api/patrocinadores');
@@ -254,6 +255,7 @@ export function PaginaParticipante() {
           }))}
         />
       </section>
+      {verAtendimento && <AtendimentosDaPessoa pessoaId={participante.id} />}
     </>
   );
 }
