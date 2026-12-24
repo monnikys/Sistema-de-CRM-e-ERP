@@ -13,6 +13,7 @@ Plataforma SaaS de relacionamento e gestão para fundos de pensão (entidades fe
 - [Continuidade e restauração](docs/continuidade-e-restauracao.md): cópias, recuperação e testes.
 - [Preparação do teste de intrusão](docs/preparacao-teste-de-intrusao.md): escopo, controles e lacunas conhecidas.
 - [Pacote de due diligence](docs/due-diligence.md): índice de evidências e pendências organizacionais.
+- [CRM de adesão](docs/adesao.md): funil, contatos, proposta e inscrição no plano.
 - [Importação de participantes](docs/importacao-de-participantes.md): formato do arquivo e funcionamento das cargas.
 
 ## Estrutura do repositório

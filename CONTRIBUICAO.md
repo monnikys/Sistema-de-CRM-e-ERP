@@ -30,6 +30,7 @@ O backend é um monólito modular. Cada módulo é um pacote direto de `br.com.s
 | --- | --- |
 | `estrutura` | Entidade, planos (CNPB, modalidade BD, CD ou CV, regulamento com vigência) e patrocinadores |
 | `pessoas` | Participantes, assistidos e dependentes |
+| `adesao` | CRM de adesão: oportunidades, contatos, agenda e propostas |
 | `acesso` | Perfis, permissões e restrição por plano e patrocinador |
 | `auditoria` | Trilha de auditoria somente de inserção |
 | `privacidade` | LGPD: inventário de dados, relatórios e pedidos de titulares |

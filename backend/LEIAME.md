@@ -4,7 +4,7 @@ Monólito modular em Java 25 com Spring Boot 4 e Spring Modulith.
 
 ## Módulos
 
-Cada pacote direto de `br.com.sistemacrmerp` é um módulo: `estrutura`, `pessoas`, `acesso`, `auditoria`, `privacidade`, `integracao` e `comum`. As regras de dependência entre eles estão no [guia de contribuição](../CONTRIBUICAO.md) e são verificadas pelo `ModularidadeTest`.
+Cada pacote direto de `br.com.sistemacrmerp` é um módulo: `estrutura`, `pessoas`, `adesao`, `acesso`, `auditoria`, `privacidade`, `integracao` e `comum`. As regras de dependência entre eles estão no [guia de contribuição](../CONTRIBUICAO.md) e são verificadas pelo `ModularidadeTest`.
 
 ## Comandos
 
@@ -27,6 +27,7 @@ A aplicação responde em `http://localhost:8080`. A verificação de saúde é 
 | `/api/patrocinadores` | Patrocinadores e instituidores |
 | `/api/planos` | Planos, com `/{id}/regulamentos` e `/{id}/convenios` |
 | `/api/participantes` | Participantes, com `/{id}/inscricoes` e `/{id}/dados-bancarios`; a pesquisa é `POST /api/participantes/pesquisa` |
+| `/api/adesao` | CRM de adesão: `/funil`, `/agenda` e `/oportunidades`, com `/{id}/etapa`, `/{id}/atividades` e `/{id}/propostas`; a pesquisa é `POST /api/adesao/oportunidades/pesquisa` |
 | `/api/cargas` | Importação de participantes, com `/{id}/reprocessamento` |
 | `/api/autorizacoes` | Restrição de usuários a planos e patrocinadores |
 | `/api/auditoria` | Consulta à trilha de auditoria |
