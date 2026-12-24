@@ -2,11 +2,14 @@ import { Navigate, Route, Routes } from 'react-router';
 import { useAutenticacao } from './autenticacao/contexto';
 import { Estrutura } from './componentes/Estrutura';
 import { PaginaAcessos } from './paginas/PaginaAcessos';
+import { PaginaAdesao } from './paginas/PaginaAdesao';
+import { PaginaAgenda } from './paginas/PaginaAgenda';
 import { PaginaAuditoria } from './paginas/PaginaAuditoria';
 import { PaginaCarga } from './paginas/PaginaCarga';
 import { PaginaCargas } from './paginas/PaginaCargas';
 import { PaginaEntrada } from './paginas/PaginaEntrada';
 import { PaginaEntidade } from './paginas/PaginaEntidade';
+import { PaginaOportunidade } from './paginas/PaginaOportunidade';
 import { PaginaParticipante } from './paginas/PaginaParticipante';
 import { PaginaParticipantes } from './paginas/PaginaParticipantes';
 import { PaginaPatrocinadores } from './paginas/PaginaPatrocinadores';
@@ -37,6 +40,9 @@ export function Aplicacao() {
             <Route path="planos" element={<PaginaPlanos />} />
             <Route path="planos/:id" element={<PaginaPlano />} />
             <Route path="patrocinadores" element={<PaginaPatrocinadores />} />
+            <Route path="adesao" element={<PaginaAdesao />} />
+            <Route path="adesao/agenda" element={<PaginaAgenda />} />
+            <Route path="adesao/:id" element={<PaginaOportunidade />} />
             <Route path="participantes" element={<PaginaParticipantes />} />
             <Route path="participantes/:id" element={<PaginaParticipante />} />
             <Route path="participantes/:id/relatorio" element={<PaginaRelatorioTitular />} />

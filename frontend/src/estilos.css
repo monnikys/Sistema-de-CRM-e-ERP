@@ -116,6 +116,10 @@ h2 {
   margin: 1rem 0;
 }
 
+.titulo .acoes {
+  margin-top: 0;
+}
+
 .titulo h1 {
   margin: 0;
 }
@@ -245,4 +249,60 @@ pre {
   .nao-imprimir {
     display: none;
   }
+}
+
+.conteudo:has(.quadro) {
+  max-width: 80rem;
+}
+
+.quadro {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+
+.quadro section {
+  background: #e9edf1;
+  border-radius: 8px;
+  margin: 0;
+  padding: 0.75rem;
+}
+
+.quadro h2 {
+  display: flex;
+  justify-content: space-between;
+  font-size: 1rem;
+}
+
+.quadro ul {
+  list-style: none;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.quadro li {
+  background: #ffffff;
+  border: 1px solid #d5dbe1;
+  border-radius: 6px;
+  padding: 0.6rem 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.quadro small {
+  display: block;
+  color: #52606d;
+  margin-top: 0.2rem;
+}
+
+.quadro small.erro {
+  color: #a61b1b;
+}
+
+.pesquisa label.marcacao {
+  flex-direction: row;
+  align-items: center;
+  padding-bottom: 0.5rem;
 }

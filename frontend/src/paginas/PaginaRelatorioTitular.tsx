@@ -3,7 +3,19 @@ import { useConsulta } from '../api/useConsulta';
 import type { RelatorioTitular } from '../api/tipos';
 import { Aguarde } from '../componentes/Aguarde';
 import { Tabela } from '../componentes/Tabela';
-import { BASES_LEGAIS, formatarData, formatarMomento, SITUACOES_INSCRICAO } from '../formatos';
+import {
+  BASES_LEGAIS,
+  ETAPAS,
+  formatarData,
+  formatarMomento,
+  formatarPercentual,
+  MOTIVOS_PERDA,
+  ORIGENS,
+  REGIMES_TRIBUTARIOS,
+  SITUACOES_INSCRICAO,
+  SITUACOES_PROPOSTA,
+  TIPOS_ATIVIDADE,
+} from '../formatos';
 
 /** Relatório com todos os dados de um titular, para impressão ou gravação em PDF pelo navegador. */
 export function PaginaRelatorioTitular() {
@@ -14,7 +26,7 @@ export function PaginaRelatorioTitular() {
     return <Aguarde erro={erro} />;
   }
 
-  const { titular, tratamentos } = relatorio;
+  const { titular, adesoes, tratamentos } = relatorio;
   const conta = titular.contaBancaria;
   return (
     <>
@@ -65,6 +77,51 @@ export function PaginaRelatorioTitular() {
           }))}
         />
       </section>
+      {adesoes.map((adesao, posicao) => (
+        <section key={posicao}>
+          <div className="titulo">
+            <h2>Processo de adesão: {adesao.plano}</h2>
+          </div>
+          <dl>
+            <dt>Patrocinador</dt>
+            <dd>{adesao.patrocinador}</dd>
+            <dt>Nome e contato informados</dt>
+            <dd>{[adesao.nome, adesao.email, adesao.telefone].filter(Boolean).join(', ')}</dd>
+            <dt>Origem</dt>
+            <dd>{ORIGENS[adesao.origem]}</dd>
+            <dt>Etapa</dt>
+            <dd>
+              {ETAPAS[adesao.etapa]}
+              {adesao.motivoPerda && ` (${MOTIVOS_PERDA[adesao.motivoPerda]})`}
+            </dd>
+          </dl>
+          <Tabela
+            colunas={['Data', 'Contato', 'Descrição', 'Resultado']}
+            vazio="Nenhum contato registrado."
+            linhas={adesao.contatos.map((contato, indice) => ({
+              id: String(indice),
+              celulas: [formatarData(contato.data), TIPOS_ATIVIDADE[contato.tipo], contato.descricao, contato.resultado],
+            }))}
+          />
+          <Tabela
+            colunas={['Proposta', 'Situação', 'Nascimento', 'Matrícula', 'Contribuição', 'Tributação', 'Assinatura', 'Motivo']}
+            vazio="Nenhuma proposta."
+            linhas={adesao.propostas.map((proposta) => ({
+              id: String(proposta.numero),
+              celulas: [
+                proposta.numero,
+                SITUACOES_PROPOSTA[proposta.situacao],
+                formatarData(proposta.dataNascimento),
+                proposta.matricula,
+                proposta.percentualContribuicao && formatarPercentual(proposta.percentualContribuicao),
+                proposta.regimeTributario && REGIMES_TRIBUTARIOS[proposta.regimeTributario],
+                formatarData(proposta.dataAssinatura),
+                proposta.motivo,
+              ],
+            }))}
+          />
+        </section>
+      ))}
       <section>
         <div className="titulo">
           <h2>Como os dados são tratados</h2>

@@ -44,15 +44,18 @@ export const ACOES_AUDITORIA: Record<string, string> = {
 
 export const RECURSOS_AUDITORIA: Record<string, string> = {
   api: 'Sistema',
+  atividade: 'Contato de adesão',
   auditoria: 'Trilha de auditoria',
   autorizacao: 'Autorização de acesso',
   carga: 'Carga de participantes',
   entidade: 'Entidade',
   inscricao: 'Inscrição',
+  oportunidade: 'Oportunidade de adesão',
   participante: 'Participante',
   patrocinador: 'Patrocinador',
   'pedido-titular': 'Pedido de titular',
   plano: 'Plano',
+  'proposta-adesao': 'Proposta de adesão',
   'relatorio-titular': 'Relatório do titular',
   tratamento: 'Tratamento de dados',
 };
@@ -93,6 +96,55 @@ export const SITUACOES_PEDIDO: Record<string, string> = {
   RECUSADO: 'Recusado',
 };
 
+export const ETAPAS: Record<string, string> = {
+  NOVA: 'Nova',
+  CONTATADA: 'Contatada',
+  INTERESSADA: 'Interessada',
+  EM_PROPOSTA: 'Em proposta',
+  ADERIU: 'Aderiu',
+  PERDIDA: 'Perdida',
+};
+
+export const ORIGENS: Record<string, string> = {
+  INDICACAO_DO_PATROCINADOR: 'Indicação do patrocinador',
+  INICIATIVA_PROPRIA: 'Procurou o fundo',
+  EVENTO: 'Evento ou palestra',
+  CAMPANHA: 'Campanha',
+  INDICACAO_DE_PARTICIPANTE: 'Indicação de participante',
+  OUTRA: 'Outra',
+};
+
+export const MOTIVOS_PERDA: Record<string, string> = {
+  SEM_INTERESSE: 'Sem interesse',
+  SEM_ORCAMENTO: 'Sem espaço no orçamento',
+  POSSUI_OUTRO_PLANO: 'Já possui outro plano',
+  NAO_ELEGIVEL: 'Não elegível',
+  SEM_RETORNO: 'Não deu retorno',
+  NAO_QUER_CONTATO: 'Não quer ser contatada',
+  OUTRO: 'Outro',
+};
+
+export const TIPOS_ATIVIDADE: Record<string, string> = {
+  LIGACAO: 'Ligação',
+  EMAIL: 'E-mail',
+  MENSAGEM: 'Mensagem',
+  REUNIAO: 'Reunião',
+  TAREFA: 'Tarefa',
+};
+
+export const SITUACOES_PROPOSTA: Record<string, string> = {
+  EM_PREENCHIMENTO: 'Em preenchimento',
+  EM_ANALISE: 'Em análise',
+  APROVADA: 'Aprovada',
+  RECUSADA: 'Recusada',
+  CANCELADA: 'Cancelada',
+};
+
+export const REGIMES_TRIBUTARIOS: Record<string, string> = {
+  PROGRESSIVO: 'Progressivo',
+  REGRESSIVO: 'Regressivo',
+};
+
 /** Data e hora no fuso de Brasília, o mesmo usado pelo backend. */
 export function formatarMomento(momento: string): string {
   return new Date(momento).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
@@ -109,4 +161,13 @@ export function formatarCnpb(cnpb: string): string {
 /** Converte uma data no formato AAAA-MM-DD, sem passar pelo fuso horário do navegador. */
 export function formatarData(data: string | null): string {
   return data ? data.split('-').reverse().join('/') : '';
+}
+
+/** Data de hoje no fuso de Brasília, no formato AAAA-MM-DD usado pelos campos de data. */
+export function hoje(): string {
+  return new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
+}
+
+export function formatarPercentual(valor: number): string {
+  return `${valor.toLocaleString('pt-BR')}%`;
 }

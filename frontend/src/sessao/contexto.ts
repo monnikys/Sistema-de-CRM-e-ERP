@@ -14,6 +14,8 @@ export function permissoesDe(usuario: UsuarioAutenticado | null | undefined) {
     /** Alterar o que vale para o fundo todo: planos, patrocinadores, novas pessoas e cargas. */
     editarFundo: editarCadastros && !usuario?.acessoRestrito,
     verParticipantes: possui('administrador', 'gestor', 'atendente', 'encarregado', 'rh-patrocinador'),
+    /** Trabalhar o funil de adesão; analisar propostas exige também editar cadastros. */
+    verAdesao: possui('administrador', 'gestor', 'atendente'),
     verAuditoria: possui('administrador', 'auditor'),
     verPrivacidade: possui('administrador', 'encarregado'),
     administrarAcessos: possui('administrador'),

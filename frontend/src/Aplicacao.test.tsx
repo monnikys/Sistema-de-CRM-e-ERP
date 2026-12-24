@@ -176,13 +176,131 @@ describe('Aplicacao', () => {
     expect(JSON.parse(opcoes.body as string)).toEqual({ texto: '529.982.247-25', planoId: null, pagina: 0 });
   });
 
+  it('mostra o funil por etapa e pesquisa sem colocar o nome no endereço', async () => {
+    const item = {
+      id: 'o1',
+      nome: 'Ana Souza',
+      planoId: 'p1',
+      patrocinadorId: 'e1',
+      etapa: 'NOVA',
+      responsavel: 'atendente.teste',
+      proximaAtividade: '2026-01-10',
+      atrasada: true,
+      atualizadaEm: '2026-01-01T12:00:00Z',
+    };
+    const buscar = simularApi(['atendente'], {
+      'GET /api/planos': { corpo: [PLANO] },
+      'GET /api/adesao/funil?somenteMinhas=false': {
+        corpo: {
+          etapas: [{ etapa: 'NOVA', total: 12, itens: [item] }],
+          aderiram: 3,
+          perdidas: 1,
+          motivos: { SEM_INTERESSE: 1 },
+        },
+      },
+      'POST /api/adesao/oportunidades/pesquisa': { corpo: { itens: [item], numero: 0, tamanho: 20, total: 1 } },
+    });
+    renderizar({ situacao: 'autenticado' }, '/adesao');
+
+    const coluna = await screen.findByRole('region', { name: 'Nova' });
+    expect(within(coluna).getByText('Próximo contato: 10/01/2026 (atrasado)')).toBeInTheDocument();
+    expect(screen.getByText('Motivo: sem interesse')).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('Nome'), 'Ana');
+    await userEvent.click(screen.getByRole('button', { name: 'Pesquisar' }));
+
+    expect(await screen.findByRole('button', { name: 'Voltar ao quadro' })).toBeInTheDocument();
+    const [caminho, opcoes] = buscar.mock.calls.at(-1)!;
+    expect(caminho).toBe('/api/adesao/oportunidades/pesquisa');
+    expect(JSON.parse(opcoes.body as string)).toMatchObject({ texto: 'Ana', etapa: null, planoId: null });
+  });
+
+  describe('proposta de adesão', () => {
+    const oportunidade = {
+      id: 'o1',
+      nome: 'Ana Souza',
+      email: null,
+      telefone: null,
+      planoId: 'p1',
+      patrocinadorId: 'e1',
+      origem: 'EVENTO',
+      etapa: 'EM_PROPOSTA',
+      motivoPerda: null,
+      responsavel: 'atendente.teste',
+      pessoaId: null,
+      criadaEm: '2026-01-01T12:00:00Z',
+      versao: 4,
+      beneficioDefinido: false,
+      atividades: [],
+      propostas: [
+        {
+          id: 'a1',
+          numero: 7,
+          situacao: 'EM_ANALISE',
+          cpf: '***.982.247-**',
+          dataNascimento: '1990-01-01',
+          matricula: '77',
+          percentualContribuicao: 5.5,
+          regimeTributario: null,
+          regulamento: 'Atual',
+          dataAssinatura: '2026-01-02',
+          enviadaPor: 'atendente.teste',
+          decididaPor: null,
+          decididaEm: null,
+          motivo: null,
+        },
+      ],
+    };
+    const respostas = {
+      'GET /api/adesao/oportunidades/o1': { corpo: oportunidade },
+      'GET /api/planos/p1': { corpo: PLANO },
+    };
+
+    it('pede o motivo na devolução e envia a versão lida', async () => {
+      const buscar = simularApi(['gestor'], {
+        ...respostas,
+        'PUT /api/adesao/oportunidades/o1/propostas/a1/decisao': { corpo: { ...oportunidade, versao: 5 } },
+      });
+      renderizar({ situacao: 'autenticado' }, '/adesao/o1');
+
+      expect(await screen.findByText('Contribuição 5,5%')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Editar' })).not.toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Analisar' }));
+      expect(screen.queryByLabelText('Motivo')).not.toBeInTheDocument();
+      await userEvent.selectOptions(screen.getByLabelText('Decisão'), 'Devolver para correção');
+      expect(screen.queryByLabelText('Data de inscrição')).not.toBeInTheDocument();
+      await userEvent.type(screen.getByLabelText('Motivo'), 'Corrigir a matrícula');
+      await userEvent.click(screen.getByRole('button', { name: 'Confirmar decisão' }));
+
+      expect(await screen.findByRole('heading', { name: 'Ana Souza' })).toBeInTheDocument();
+      const [, opcoes] = buscar.mock.calls.find(([, { method }]) => method === 'PUT')!;
+      expect(JSON.parse(opcoes.body as string)).toEqual({
+        decisao: 'DEVOLVER',
+        dataInscricao: null,
+        motivo: 'Corrigir a matrícula',
+        versao: 4,
+      });
+    });
+
+    it('não oferece a análise a quem enviou a proposta', async () => {
+      const propostas = [{ ...oportunidade.propostas[0], enviadaPor: 'gestora.teste' }];
+      simularApi(['gestor'], {
+        ...respostas,
+        'GET /api/adesao/oportunidades/o1': { corpo: { ...oportunidade, propostas } },
+      });
+      renderizar({ situacao: 'autenticado' }, '/adesao/o1');
+
+      expect(await screen.findByText(/Outra pessoa, com perfil de gestor/)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Analisar' })).not.toBeInTheDocument();
+    });
+  });
+
   it('mostra no menu só o que cada perfil pode abrir', async () => {
     simularApi(['auditor'], { 'GET /api/planos': { corpo: [] } });
     renderizar({ situacao: 'autenticado' }, '/planos');
 
     const menu = await screen.findByRole('navigation');
     expect(within(menu).getByRole('link', { name: 'Auditoria' })).toBeInTheDocument();
-    for (const nome of ['Participantes', 'Cargas', 'Privacidade', 'Acessos']) {
+    for (const nome of ['Adesão', 'Participantes', 'Cargas', 'Privacidade', 'Acessos']) {
       expect(within(menu).queryByRole('link', { name: nome })).not.toBeInTheDocument();
     }
   });

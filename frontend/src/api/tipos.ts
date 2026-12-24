@@ -181,5 +181,102 @@ export interface RelatorioTitular {
       dataInscricao: string;
     }[];
   };
+  adesoes: {
+    plano: string;
+    patrocinador: string;
+    nome: string;
+    email: string | null;
+    telefone: string | null;
+    origem: string;
+    etapa: string;
+    motivoPerda: string | null;
+    contatos: { data: string; tipo: string; descricao: string; resultado: string | null }[];
+    propostas: {
+      numero: number;
+      situacao: string;
+      dataNascimento: string;
+      matricula: string;
+      percentualContribuicao: number | null;
+      regimeTributario: string | null;
+      dataAssinatura: string | null;
+      motivo: string | null;
+    }[];
+  }[];
   tratamentos: Tratamento[];
+}
+
+export interface OportunidadeResumo {
+  id: string;
+  nome: string;
+  planoId: string;
+  patrocinadorId: string;
+  etapa: string;
+  responsavel: string;
+  proximaAtividade: string | null;
+  atrasada: boolean;
+  atualizadaEm: string;
+}
+
+export interface Funil {
+  etapas: { etapa: string; total: number; itens: OportunidadeResumo[] }[];
+  aderiram: number;
+  perdidas: number;
+  motivos: Record<string, number>;
+}
+
+export interface Atividade {
+  id: string;
+  tipo: string;
+  descricao: string;
+  data: string;
+  atrasada: boolean;
+  criadaPor: string;
+  concluidaEm: string | null;
+  concluidaPor: string | null;
+  resultado: string | null;
+}
+
+export interface PropostaAdesao {
+  id: string;
+  numero: number;
+  situacao: string;
+  cpf: string;
+  dataNascimento: string;
+  matricula: string;
+  percentualContribuicao: number | null;
+  regimeTributario: string | null;
+  regulamento: string | null;
+  dataAssinatura: string | null;
+  enviadaPor: string | null;
+  decididaPor: string | null;
+  decididaEm: string | null;
+  motivo: string | null;
+}
+
+export interface Oportunidade {
+  id: string;
+  nome: string;
+  email: string | null;
+  telefone: string | null;
+  planoId: string;
+  patrocinadorId: string;
+  origem: string;
+  etapa: string;
+  motivoPerda: string | null;
+  responsavel: string;
+  pessoaId: string | null;
+  criadaEm: string;
+  versao: number;
+  beneficioDefinido: boolean;
+  atividades: Atividade[];
+  propostas: PropostaAdesao[];
+}
+
+export interface AgendaItem {
+  oportunidadeId: string;
+  nome: string;
+  telefone: string | null;
+  email: string | null;
+  responsavel: string;
+  atividade: Atividade;
 }

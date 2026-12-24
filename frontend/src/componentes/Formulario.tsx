@@ -6,7 +6,7 @@ export type Valores = Record<string, string>;
 export interface Campo {
   nome: string;
   rotulo: string;
-  tipo?: 'text' | 'date' | 'email' | 'tel' | 'textarea';
+  tipo?: 'text' | 'number' | 'date' | 'email' | 'tel' | 'textarea';
   /** Quando informado, o campo é uma lista de seleção: código e nome exibido. */
   opcoes?: Record<string, string>;
   /** Texto da opção vazia de uma lista de seleção. */
@@ -99,7 +99,7 @@ export function Formulario({ titulo, rotuloEnvio = 'Salvar', campos, inicial = {
               ) : campo.tipo === 'textarea' ? (
                 <textarea rows={4} {...propriedades} />
               ) : (
-                <input type={campo.tipo ?? 'text'} autoComplete="off" {...propriedades} />
+                <input type={campo.tipo ?? 'text'} step={campo.tipo === 'number' ? 'any' : undefined} autoComplete="off" {...propriedades} />
               )}
               {auxilio && (
                 <small id={`${id}-auxilio`} className={campo.nome in erros ? 'erro' : undefined}>
