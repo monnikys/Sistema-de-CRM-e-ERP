@@ -7,7 +7,7 @@ COPY . .
 RUN npm run build
 
 # Variante sem os módulos opcionais do nginx, que não são usados.
-FROM nginx:1.30-alpine-slim
+FROM nginx:1.31-alpine-slim
 # Aplica as correções de segurança publicadas depois da imagem-base.
 RUN apk upgrade --no-cache
 # Só estas variáveis são substituídas; as do próprio nginx, como $uri, ficam intactas.
