@@ -1,5 +1,6 @@
 -- Fundo fictício para desenvolvimento: um plano BD fechado, um plano CD ativo, dois
--- patrocinadores, três participantes, quatro oportunidades de adesão e o inventário de tratamentos.
+-- patrocinadores, três participantes, quatro oportunidades de adesão, quatro atendimentos e o
+-- inventário de tratamentos.
 -- Os CPFs (529.982.247-25, 111.444.777-35 e 123.456.789-09) estão cifrados com as chaves locais.
 -- Todos os nomes e números são inventados. Use apenas em um banco local vazio (veja LEIAME.md).
 BEGIN;
@@ -76,5 +77,42 @@ INSERT INTO tratamento_dados (id, finalidade, dados, origem, base_legal, compart
     ('00000000-0000-4000-8000-000000000083', 'Oferta de adesão ao plano (exemplo)',
      'Nome, contato, histórico de conversas e proposta de adesão', 'Patrocinador e o próprio titular',
      'LEGITIMO_INTERESSE', NULL, 'A definir pelo fundo', 0);
+
+-- Atendimentos: um atrasado, um pedido de informação, um de pessoa sem cadastro e um concluído.
+INSERT INTO atendimento (id, protocolo, pessoa_id, nome, telefone, plano_id, patrocinador_id, tipo, canal, assunto_id,
+                         descricao, situacao, responsavel, recebido_em, prazo_desde, prazo, resultado, resposta,
+                         data_conclusao, criado_por, criado_em, atualizado_em, versao)
+SELECT ('00000000-0000-4000-8000-0000000000b' || numero)::uuid,
+       to_char(now(), 'YYYY') || '.' || lpad(nextval('atendimento_numero')::text, 6, '0'), pessoa::uuid, exemplo.nome,
+       '(61) 5555-000' || numero, plano::uuid, patrocinador::uuid, tipo, canal, assunto.id, descricao, situacao,
+       'atendente.teste', current_date - dias, current_date - dias, current_date - dias + assunto.prazo_dias, resultado,
+       resposta, conclusao, 'atendente.teste', now() - dias * interval '1 day', now() - dias * interval '1 day', 0
+FROM (VALUES
+    (1, '00000000-0000-4000-8000-000000000051', 'Participante Fictícia Um', '00000000-0000-4000-8000-000000000021',
+     '00000000-0000-4000-8000-000000000011', 'RECLAMACAO', 'TELEFONE', 'Aposentadoria e benefícios',
+     'Não recebeu o demonstrativo de pagamento.', 'ABERTO', 12, NULL, NULL, NULL::date),
+    (2, '00000000-0000-4000-8000-000000000052', 'Participante Fictício Dois', '00000000-0000-4000-8000-000000000022',
+     '00000000-0000-4000-8000-000000000011', 'INFORMACAO', 'EMAIL', 'Resgate, portabilidade, BPD e autopatrocínio',
+     'Quer saber o valor de resgate.', 'AGUARDANDO', 2, NULL, NULL, NULL),
+    (3, NULL, 'Familiar Fictício', NULL, NULL, 'SOLICITACAO', 'PRESENCIAL', 'Outros assuntos',
+     'Pediu orientação sobre pensão por morte.', 'ABERTO', 1, NULL, NULL, NULL),
+    (4, '00000000-0000-4000-8000-000000000053', 'Participante Fictícia Três', '00000000-0000-4000-8000-000000000022',
+     '00000000-0000-4000-8000-000000000012', 'SOLICITACAO', 'SITE', 'Extrato e saldo',
+     'Pediu o extrato do ano anterior.', 'CONCLUIDO', 6, 'ATENDIDO', 'Extrato enviado por e-mail.', current_date - 3)
+) AS exemplo (numero, pessoa, nome, plano, patrocinador, tipo, canal, assunto, descricao, situacao, dias, resultado,
+              resposta, conclusao)
+JOIN assunto_atendimento assunto ON assunto.nome = exemplo.assunto
+ORDER BY numero;
+
+INSERT INTO andamento_atendimento (id, atendimento_id, ordem, tipo, descricao, autor, momento) VALUES
+    ('00000000-0000-4000-8000-0000000000c1', '00000000-0000-4000-8000-0000000000b2', 1, 'ESPERA',
+     'Falta a data de desligamento do patrocinador.', 'atendente.teste', now() - interval '1 day'),
+    ('00000000-0000-4000-8000-0000000000c2', '00000000-0000-4000-8000-0000000000b4', 1, 'CONCLUSAO',
+     'Extrato enviado por e-mail.', 'atendente.teste', now() - interval '3 days');
+
+INSERT INTO tratamento_dados (id, finalidade, dados, origem, base_legal, compartilhamento, prazo_guarda, versao) VALUES
+    ('00000000-0000-4000-8000-000000000084', 'Atendimento a participantes (exemplo)',
+     'Nome, contato, pedido, histórico e resposta', 'O próprio titular ou seu representante',
+     'OBRIGACAO_LEGAL', NULL, 'A definir pelo fundo', 0);
 
 COMMIT;
