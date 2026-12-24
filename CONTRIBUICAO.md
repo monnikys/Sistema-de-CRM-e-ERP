@@ -32,6 +32,7 @@ O backend é um monólito modular. Cada módulo é um pacote direto de `br.com.s
 | `pessoas` | Participantes, assistidos e dependentes |
 | `adesao` | CRM de adesão: oportunidades, contatos, agenda e propostas |
 | `atendimento` | Pedidos e manifestações com protocolo, prazo por assunto e histórico |
+| `cobranca` | Contribuições pagas diretamente ao fundo, recebimentos, encargos e inadimplência |
 | `acesso` | Perfis, permissões e restrição por plano e patrocinador |
 | `auditoria` | Trilha de auditoria somente de inserção |
 | `privacidade` | LGPD: inventário de dados, relatórios e pedidos de titulares |

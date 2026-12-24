@@ -15,6 +15,7 @@ Plataforma SaaS de relacionamento e gestão para fundos de pensão (entidades fe
 - [Pacote de due diligence](docs/due-diligence.md): índice de evidências e pendências organizacionais.
 - [CRM de adesão](docs/adesao.md): funil, contatos, proposta e inscrição no plano.
 - [Atendimento com protocolo](docs/atendimento.md): registro, prazos, resposta e histórico.
+- [Cobrança de contribuições](docs/cobranca.md): emissão, recebimentos, encargos e inadimplência.
 - [Importação de participantes](docs/importacao-de-participantes.md): formato do arquivo e funcionamento das cargas.
 
 ## Estrutura do repositório
