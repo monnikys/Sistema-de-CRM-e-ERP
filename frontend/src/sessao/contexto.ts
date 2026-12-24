@@ -18,6 +18,8 @@ export function permissoesDe(usuario: UsuarioAutenticado | null | undefined) {
     verAdesao: possui('administrador', 'gestor', 'atendente'),
     /** Registrar e responder atendimentos; alterar prazos exige também editar cadastros. */
     verAtendimento: possui('administrador', 'gestor', 'atendente'),
+    /** Consultar cobranças e registrar contatos; emitir e receber exige também editar cadastros. */
+    verCobranca: possui('administrador', 'gestor', 'atendente'),
     verAuditoria: possui('administrador', 'auditor'),
     verPrivacidade: possui('administrador', 'encarregado'),
     administrarAcessos: possui('administrador'),

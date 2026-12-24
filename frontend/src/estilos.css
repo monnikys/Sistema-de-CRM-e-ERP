@@ -170,6 +170,10 @@ th {
   font-size: 0.875rem;
 }
 
+.rolagem + .rolagem {
+  margin-top: 1rem;
+}
+
 .vazio {
   color: #52606d;
 }

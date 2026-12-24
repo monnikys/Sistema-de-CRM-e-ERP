@@ -424,13 +424,148 @@ describe('Aplicacao', () => {
     });
   });
 
+  describe('cobrança', () => {
+    const resumo = {
+      id: 'c1',
+      numero: 12,
+      pessoaId: 'a1',
+      nome: 'Ana Souza',
+      plano: 'Plano CD',
+      competencia: '2026-01',
+      valor: 1000,
+      vencimento: '2026-02-10',
+      situacao: 'ABERTA',
+      saldo: 1000,
+      vencida: true,
+      notificadaEm: null,
+    };
+    const cobranca = {
+      ...resumo,
+      programada: true,
+      patrocinador: 'Empresa',
+      composicao: {
+        contribuicaoParticipante: 500,
+        contribuicaoPatronal: 450,
+        contribuicaoExtraordinaria: 0,
+        custeioAdministrativo: 50,
+      },
+      atualizacao: 0,
+      descricao: null,
+      limitePagamento: '2026-02-10',
+      multaPercentual: 2,
+      jurosMensal: 1,
+      dataQuitacao: null,
+      notificarEm: '2026-03-12',
+      regularizarAte: null,
+      devido: { principal: 1000, multa: 20, juros: 10, total: 1030 },
+      criadaPor: 'gestora.teste',
+      criadaEm: '2026-01-20T12:00:00Z',
+      versao: 3,
+      recebimentos: [],
+      andamentos: [],
+    };
+    const total = { quantidade: 1, saldo: 1000 };
+    const zero = { quantidade: 0, saldo: 0 };
+    /** O formato monetário separa o símbolo com um espaço que não quebra linha. */
+    const reais = (valor: string) => new RegExp(`R\\$\\s${valor.replaceAll('.', '\\.')}`);
+
+    it('mostra os totais e pesquisa sem colocar o nome no endereço', async () => {
+      const buscar = simularApi(['atendente'], {
+        'GET /api/planos': { corpo: [PLANO] },
+        'GET /api/cobrancas/painel': {
+          corpo: {
+            aVencer: zero,
+            vencidas: total,
+            ate30Dias: zero,
+            ate60Dias: total,
+            ate90Dias: zero,
+            acima90Dias: zero,
+            aNotificar: 1,
+            recebidoNoMes: 250.5,
+          },
+        },
+        'POST /api/cobrancas/pesquisa': { corpo: { itens: [resumo], numero: 0, tamanho: 20, total: 1 } },
+      });
+      renderizar({ situacao: 'autenticado' }, '/cobranca');
+
+      expect(await screen.findByText(reais('250,50'))).toBeInTheDocument();
+      expect(await screen.findByText('Vencida')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Gerar cobranças do mês' })).not.toBeInTheDocument();
+      await userEvent.type(screen.getByLabelText('Número ou nome'), 'Ana');
+      await userEvent.click(screen.getByLabelText('Só as vencidas'));
+      await userEvent.click(screen.getByRole('button', { name: 'Pesquisar' }));
+
+      expect(await screen.findByRole('link', { name: '12' })).toBeInTheDocument();
+      const [caminho, opcoes] = buscar.mock.calls.at(-1)!;
+      expect(caminho).toBe('/api/cobrancas/pesquisa');
+      expect(JSON.parse(opcoes.body as string)).toMatchObject({ texto: 'Ana', somenteVencidas: true, competencia: null });
+    });
+
+    it('sugere o valor com encargos no recebimento e envia a versão lida', async () => {
+      const buscar = simularApi(['gestor'], {
+        'GET /api/cobrancas/c1': { corpo: cobranca },
+        'POST /api/cobrancas/c1/recebimentos': {
+          situacao: 201,
+          corpo: { ...cobranca, situacao: 'PAGA', vencida: false, dataQuitacao: '2026-03-12', devido: null },
+        },
+      });
+      renderizar({ situacao: 'autenticado' }, '/cobranca/c1');
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Registrar recebimento' }));
+      expect(screen.getByLabelText('Valor recebido (R$)')).toHaveValue(1030);
+      await userEvent.selectOptions(screen.getByLabelText('Meio de pagamento'), 'Pix');
+      await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+
+      expect(await screen.findByText('Paga')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Registrar recebimento' })).not.toBeInTheDocument();
+      const [, opcoes] = buscar.mock.calls.find(([, { method }]) => method === 'POST')!;
+      expect(JSON.parse(opcoes.body as string)).toMatchObject({ valor: '1030.00', meio: 'PIX', versao: 3 });
+    });
+
+    it('oferece ao atendente só o registro de contato', async () => {
+      simularApi(['atendente'], { 'GET /api/cobrancas/c1': { corpo: cobranca } });
+      renderizar({ situacao: 'autenticado' }, '/cobranca/c1');
+
+      expect(await screen.findByRole('button', { name: 'Registrar contato' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /recebimento|notificação|Atualizar|Cancelar/ })).not.toBeInTheDocument();
+    });
+
+    it('confere os totais antes de gerar as cobranças do mês', async () => {
+      const buscar = simularApi(['gestor'], {
+        'GET /api/planos': { corpo: [PLANO] },
+        'POST /api/cobrancas/geracao': {
+          corpo: {
+            simulada: true,
+            competencia: '2026-01',
+            vencimento: '2026-02-10',
+            quantidade: 2,
+            valor: 1500,
+            existentes: 1,
+            semInscricao: 0,
+          },
+        },
+      });
+      renderizar({ situacao: 'autenticado' }, '/cobranca/geracao');
+
+      await userEvent.selectOptions(await screen.findByLabelText('Plano'), 'Plano CD');
+      await userEvent.click(screen.getByRole('button', { name: 'Conferir' }));
+      await userEvent.click(await screen.findByRole('button', { name: 'Gerar 2 cobranças' }));
+
+      const envios = buscar.mock.calls
+        .filter(([, { method }]) => method === 'POST')
+        .map(([, { body }]) => JSON.parse(body as string) as { simular: boolean; competencia: string });
+      expect(envios.map(({ simular }) => simular)).toEqual([true, false]);
+      expect(envios[1].competencia).toBe('2026-01');
+    });
+  });
+
   it('mostra no menu só o que cada perfil pode abrir', async () => {
     simularApi(['auditor'], { 'GET /api/planos': { corpo: [] } });
     renderizar({ situacao: 'autenticado' }, '/planos');
 
     const menu = await screen.findByRole('navigation');
     expect(within(menu).getByRole('link', { name: 'Auditoria' })).toBeInTheDocument();
-    for (const nome of ['Adesão', 'Atendimento', 'Participantes', 'Cargas', 'Privacidade', 'Acessos']) {
+    for (const nome of ['Adesão', 'Atendimento', 'Cobrança', 'Participantes', 'Cargas', 'Privacidade', 'Acessos']) {
       expect(within(menu).queryByRole('link', { name: nome })).not.toBeInTheDocument();
     }
   });

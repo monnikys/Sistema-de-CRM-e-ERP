@@ -4,6 +4,7 @@ import { mensagemDeErro, useApi } from '../api/cliente';
 import { useConsulta } from '../api/useConsulta';
 import type { AssuntoAtendimento, AtendimentoResumo, Pagina, PainelAtendimento } from '../api/tipos';
 import { Aguarde } from '../componentes/Aguarde';
+import { Indicador } from '../componentes/Indicador';
 import { Paginacao } from '../componentes/Paginacao';
 import { Tabela } from '../componentes/Tabela';
 import { TabelaAtendimentos } from '../componentes/TabelaAtendimentos';
@@ -129,15 +130,6 @@ export function PaginaAtendimentos() {
         </section>
       )}
     </>
-  );
-}
-
-function Indicador({ nome, valor, alerta = false }: { nome: string; valor: number | string; alerta?: boolean }) {
-  return (
-    <div>
-      <dt>{nome}</dt>
-      <dd className={alerta ? 'erro' : undefined}>{valor}</dd>
-    </div>
   );
 }
 

@@ -219,6 +219,22 @@ export interface RelatorioTitular {
     dataConclusao: string | null;
     andamentos: { momento: string; tipo: string; descricao: string }[];
   }[];
+  cobrancas: {
+    programadas: { plano: string; valor: number; inicio: string; fim: string | null }[];
+    cobrancas: {
+      numero: number;
+      plano: string;
+      competencia: string;
+      valor: number;
+      vencimento: string;
+      situacao: string;
+      saldo: number;
+      descricao: string | null;
+      notificadaEm: string | null;
+      recebimentos: { data: string; valor: number; meio: string; identificacao: string | null; estornado: boolean }[];
+      andamentos: { momento: string; tipo: string; descricao: string }[];
+    }[];
+  };
   tratamentos: Tratamento[];
 }
 
@@ -349,4 +365,130 @@ export interface PainelAtendimento {
   concluidos: number;
   concluidosNoPrazo: number;
   assuntos: { assuntoId: string; assunto: string; pendentes: number; atrasados: number; vencemEmBreve: number }[];
+}
+
+export interface RegraCobranca {
+  planoId: string;
+  diaVencimento: number;
+  mesSeguinte: boolean;
+  multaPercentual: number;
+  jurosMensal: number;
+  diasNotificacao: number;
+  diasRegularizacao: number;
+  versao: number;
+}
+
+/** Partes do valor cobrado, em reais. */
+export interface Composicao {
+  contribuicaoParticipante: number;
+  contribuicaoPatronal: number;
+  contribuicaoExtraordinaria: number;
+  custeioAdministrativo: number;
+}
+
+/** As competências têm o formato AAAA-MM. */
+export interface CobrancaProgramada {
+  id: string;
+  pessoaId: string;
+  planoId: string;
+  plano: string;
+  patrocinadorId: string;
+  patrocinador: string;
+  composicao: Composicao;
+  valor: number;
+  inicio: string;
+  fim: string | null;
+  versao: number;
+}
+
+export interface GeracaoCobrancas {
+  simulada: boolean;
+  competencia: string;
+  vencimento: string;
+  quantidade: number;
+  valor: number;
+  existentes: number;
+  semInscricao: number;
+}
+
+export interface CobrancaResumo {
+  id: string;
+  numero: number;
+  /** Nulo quando quem deve é o patrocinador. */
+  pessoaId: string | null;
+  nome: string;
+  plano: string;
+  competencia: string;
+  valor: number;
+  vencimento: string;
+  situacao: string;
+  /** Valor não pago, sem multa nem juros. */
+  saldo: number;
+  vencida: boolean;
+  notificadaEm: string | null;
+}
+
+export interface Recebimento {
+  id: string;
+  data: string;
+  valor: number;
+  meio: string;
+  identificacao: string | null;
+  /** A divisão é nula nos recebimentos estornados. */
+  principal: number | null;
+  multa: number | null;
+  juros: number | null;
+  registradoPor: string;
+  estornado: boolean;
+}
+
+export interface Cobranca extends CobrancaResumo {
+  programada: boolean;
+  patrocinador: string;
+  composicao: Composicao;
+  atualizacao: number;
+  descricao: string | null;
+  limitePagamento: string;
+  multaPercentual: number;
+  jurosMensal: number;
+  dataQuitacao: string | null;
+  notificarEm: string;
+  regularizarAte: string | null;
+  /** Valor para quitar hoje; nulo quando não há o que pagar. */
+  devido: { principal: number; multa: number; juros: number; total: number } | null;
+  criadaPor: string;
+  criadaEm: string;
+  versao: number;
+  recebimentos: Recebimento[];
+  andamentos: { tipo: string; descricao: string; autor: string; momento: string }[];
+}
+
+export interface TotalCobranca {
+  quantidade: number;
+  saldo: number;
+}
+
+export interface PainelCobranca {
+  aVencer: TotalCobranca;
+  vencidas: TotalCobranca;
+  ate30Dias: TotalCobranca;
+  ate60Dias: TotalCobranca;
+  ate90Dias: TotalCobranca;
+  acima90Dias: TotalCobranca;
+  aNotificar: number;
+  recebidoNoMes: number;
+}
+
+export interface Devedor {
+  pessoaId: string | null;
+  nome: string;
+  planoId: string;
+  plano: string;
+  patrocinadorId: string;
+  patrocinador: string;
+  quantidade: number;
+  saldo: number;
+  vencidaDesde: string;
+  semNotificacao: number;
+  regularizacaoVencida: number;
 }

@@ -50,7 +50,10 @@ export const RECURSOS_AUDITORIA: Record<string, string> = {
   auditoria: 'Trilha de auditoria',
   autorizacao: 'Autorização de acesso',
   carga: 'Carga de participantes',
+  cobranca: 'Cobrança',
+  'cobranca-programada': 'Cobrança mensal programada',
   entidade: 'Entidade',
+  inadimplencia: 'Inadimplência',
   inscricao: 'Inscrição',
   oportunidade: 'Oportunidade de adesão',
   participante: 'Participante',
@@ -58,6 +61,7 @@ export const RECURSOS_AUDITORIA: Record<string, string> = {
   'pedido-titular': 'Pedido de titular',
   plano: 'Plano',
   'proposta-adesao': 'Proposta de adesão',
+  'regra-cobranca': 'Regra de cobrança',
   'relatorio-titular': 'Relatório do titular',
   tratamento: 'Tratamento de dados',
 };
@@ -188,6 +192,28 @@ export const TIPOS_ANDAMENTO: Record<string, string> = {
   REABERTURA: 'Reabertura',
 };
 
+export const SITUACOES_COBRANCA: Record<string, string> = {
+  ABERTA: 'Em aberto',
+  PAGA: 'Paga',
+  CANCELADA: 'Cancelada',
+};
+
+export const MEIOS_RECEBIMENTO: Record<string, string> = {
+  BOLETO: 'Boleto',
+  PIX: 'Pix',
+  DEBITO_EM_CONTA: 'Débito em conta',
+  TRANSFERENCIA: 'Transferência',
+};
+
+export const TIPOS_ANDAMENTO_COBRANCA: Record<string, string> = {
+  CONTATO: 'Contato',
+  NOTIFICACAO: 'Notificação',
+  ATUALIZACAO: 'Atualização do valor',
+  RECEBIMENTO: 'Recebimento',
+  ESTORNO: 'Estorno de recebimento',
+  CANCELAMENTO: 'Cancelamento',
+};
+
 /** Data e hora no fuso de Brasília, o mesmo usado pelo backend. */
 export function formatarMomento(momento: string): string {
   return new Date(momento).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
@@ -217,4 +243,13 @@ export function formatarPercentual(valor: number): string {
 
 export function formatarDias(dias: number): string {
   return dias === 1 ? '1 dia' : `${dias} dias`;
+}
+
+export function formatarReais(valor: number): string {
+  return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+}
+
+/** Converte uma competência no formato AAAA-MM. */
+export function formatarCompetencia(competencia: string): string {
+  return competencia.split('-').reverse().join('/');
 }

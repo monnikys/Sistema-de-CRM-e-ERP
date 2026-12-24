@@ -6,7 +6,7 @@ export type Valores = Record<string, string>;
 export interface Campo {
   nome: string;
   rotulo: string;
-  tipo?: 'text' | 'number' | 'date' | 'email' | 'tel' | 'textarea';
+  tipo?: 'text' | 'number' | 'date' | 'month' | 'email' | 'tel' | 'textarea';
   /** Quando informado, o campo é uma lista de seleção: código e nome exibido. */
   opcoes?: Record<string, string>;
   /** Texto da opção vazia de uma lista de seleção. */

@@ -10,8 +10,13 @@ import { PaginaAtendimentos } from './paginas/PaginaAtendimentos';
 import { PaginaAuditoria } from './paginas/PaginaAuditoria';
 import { PaginaCarga } from './paginas/PaginaCarga';
 import { PaginaCargas } from './paginas/PaginaCargas';
+import { PaginaCobranca } from './paginas/PaginaCobranca';
+import { PaginaCobrancas } from './paginas/PaginaCobrancas';
 import { PaginaEntrada } from './paginas/PaginaEntrada';
 import { PaginaEntidade } from './paginas/PaginaEntidade';
+import { PaginaGeracaoCobrancas } from './paginas/PaginaGeracaoCobrancas';
+import { PaginaInadimplencia } from './paginas/PaginaInadimplencia';
+import { PaginaNovaCobranca } from './paginas/PaginaNovaCobranca';
 import { PaginaNovoAtendimento } from './paginas/PaginaNovoAtendimento';
 import { PaginaOportunidade } from './paginas/PaginaOportunidade';
 import { PaginaParticipante } from './paginas/PaginaParticipante';
@@ -20,6 +25,7 @@ import { PaginaPatrocinadores } from './paginas/PaginaPatrocinadores';
 import { PaginaPlano } from './paginas/PaginaPlano';
 import { PaginaPlanos } from './paginas/PaginaPlanos';
 import { PaginaPrivacidade } from './paginas/PaginaPrivacidade';
+import { PaginaRegrasCobranca } from './paginas/PaginaRegrasCobranca';
 import { PaginaRelatorioTitular } from './paginas/PaginaRelatorioTitular';
 
 export function Aplicacao() {
@@ -51,6 +57,12 @@ export function Aplicacao() {
             <Route path="atendimento/novo" element={<PaginaNovoAtendimento />} />
             <Route path="atendimento/assuntos" element={<PaginaAssuntos />} />
             <Route path="atendimento/:id" element={<PaginaAtendimento />} />
+            <Route path="cobranca" element={<PaginaCobrancas />} />
+            <Route path="cobranca/nova" element={<PaginaNovaCobranca />} />
+            <Route path="cobranca/geracao" element={<PaginaGeracaoCobrancas />} />
+            <Route path="cobranca/inadimplencia" element={<PaginaInadimplencia />} />
+            <Route path="cobranca/regras" element={<PaginaRegrasCobranca />} />
+            <Route path="cobranca/:id" element={<PaginaCobranca />} />
             <Route path="participantes" element={<PaginaParticipantes />} />
             <Route path="participantes/:id" element={<PaginaParticipante />} />
             <Route path="participantes/:id/relatorio" element={<PaginaRelatorioTitular />} />

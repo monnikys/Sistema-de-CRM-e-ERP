@@ -7,17 +7,22 @@ import {
   BASES_LEGAIS,
   CANAIS,
   ETAPAS,
+  formatarCompetencia,
   formatarData,
   formatarMomento,
   formatarPercentual,
+  formatarReais,
+  MEIOS_RECEBIMENTO,
   MOTIVOS_PERDA,
   ORIGENS,
   REGIMES_TRIBUTARIOS,
   RESULTADOS_ATENDIMENTO,
   SITUACOES_ATENDIMENTO,
+  SITUACOES_COBRANCA,
   SITUACOES_INSCRICAO,
   SITUACOES_PROPOSTA,
   TIPOS_ANDAMENTO,
+  TIPOS_ANDAMENTO_COBRANCA,
   TIPOS_ATENDIMENTO,
   TIPOS_ATIVIDADE,
 } from '../formatos';
@@ -31,7 +36,7 @@ export function PaginaRelatorioTitular() {
     return <Aguarde erro={erro} />;
   }
 
-  const { titular, adesoes, atendimentos, tratamentos } = relatorio;
+  const { titular, adesoes, atendimentos, cobrancas, tratamentos } = relatorio;
   const conta = titular.contaBancaria;
   return (
     <>
@@ -166,6 +171,81 @@ export function PaginaRelatorioTitular() {
             linhas={atendimento.andamentos.map((andamento, indice) => ({
               id: String(indice),
               celulas: [formatarMomento(andamento.momento), TIPOS_ANDAMENTO[andamento.tipo], andamento.descricao],
+            }))}
+          />
+        </section>
+      ))}
+      {cobrancas.programadas.length > 0 && (
+        <section>
+          <div className="titulo">
+            <h2>Cobranças mensais programadas</h2>
+          </div>
+          <Tabela
+            colunas={['Plano', 'Valor mensal', 'Primeira competência', 'Última competência']}
+            vazio=""
+            linhas={cobrancas.programadas.map((programada, indice) => ({
+              id: String(indice),
+              celulas: [
+                programada.plano,
+                formatarReais(programada.valor),
+                formatarCompetencia(programada.inicio),
+                programada.fim ? formatarCompetencia(programada.fim) : 'Sem término',
+              ],
+            }))}
+          />
+        </section>
+      )}
+      {cobrancas.cobrancas.map((cobranca) => (
+        <section key={cobranca.numero}>
+          <div className="titulo">
+            <h2>Cobrança {cobranca.numero}</h2>
+          </div>
+          <dl>
+            <dt>Plano e competência</dt>
+            <dd>
+              {cobranca.plano}, {formatarCompetencia(cobranca.competencia)}
+            </dd>
+            <dt>Valor</dt>
+            <dd>
+              {formatarReais(cobranca.valor)}, com vencimento em {formatarData(cobranca.vencimento)}
+            </dd>
+            <dt>Situação</dt>
+            <dd>
+              {SITUACOES_COBRANCA[cobranca.situacao]}
+              {cobranca.situacao === 'ABERTA' && `, com ${formatarReais(cobranca.saldo)} a pagar, sem encargos`}
+              {cobranca.notificadaEm && `. Notificada em ${formatarData(cobranca.notificadaEm)}`}
+            </dd>
+            {cobranca.descricao && (
+              <>
+                <dt>Descrição</dt>
+                <dd className="texto">{cobranca.descricao}</dd>
+              </>
+            )}
+          </dl>
+          <Tabela
+            colunas={['Pagamento', 'Valor', 'Meio', 'Documento', 'Situação']}
+            vazio="Nenhum pagamento."
+            linhas={cobranca.recebimentos.map((recebimento, indice) => ({
+              id: String(indice),
+              celulas: [
+                formatarData(recebimento.data),
+                formatarReais(recebimento.valor),
+                MEIOS_RECEBIMENTO[recebimento.meio],
+                recebimento.identificacao,
+                recebimento.estornado ? 'Estornado' : 'Recebido',
+              ],
+            }))}
+          />
+          <Tabela
+            colunas={['Data', 'Andamento', 'Descrição']}
+            vazio="Nenhum andamento."
+            linhas={cobranca.andamentos.map((andamento, indice) => ({
+              id: String(indice),
+              celulas: [
+                formatarMomento(andamento.momento),
+                TIPOS_ANDAMENTO_COBRANCA[andamento.tipo],
+                andamento.descricao,
+              ],
             }))}
           />
         </section>
