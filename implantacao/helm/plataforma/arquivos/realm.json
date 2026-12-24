@@ -1,0 +1,339 @@
+{
+  "realm": "fundo-demonstracao",
+  "displayName": "Fundo de Demonstração",
+  "enabled": true,
+  "sslRequired": "external",
+  "loginWithEmailAllowed": true,
+  "bruteForceProtected": true,
+  "internationalizationEnabled": true,
+  "supportedLocales": [
+    "pt-BR"
+  ],
+  "defaultLocale": "pt-BR",
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 36000,
+  "roles": {
+    "realm": [
+      {
+        "name": "administrador",
+        "description": "Administração da plataforma no fundo"
+      },
+      {
+        "name": "gestor",
+        "description": "Gestão de planos, patrocinadores e participantes"
+      },
+      {
+        "name": "atendente",
+        "description": "Atendimento a participantes"
+      },
+      {
+        "name": "auditor",
+        "description": "Consulta à trilha de auditoria, sem acesso a participantes"
+      },
+      {
+        "name": "encarregado",
+        "description": "Encarregado pelo tratamento de dados pessoais (LGPD)"
+      },
+      {
+        "name": "rh-patrocinador",
+        "description": "RH de um patrocinador, restrito aos participantes dele"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "frontend-web",
+      "name": "Interface web da equipe do fundo",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "redirectUris": [
+        "http://localhost:5173/*"
+      ],
+      "webOrigins": [
+        "http://localhost:5173"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:5173/*"
+      }
+    }
+  ],
+  "authenticationFlows": [
+    {
+      "alias": "navegador-com-2fa",
+      "description": "Login pela interface web, com segundo fator obrigatório para contas com senha",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "auth-cookie",
+          "requirement": "ALTERNATIVE",
+          "priority": 10
+        },
+        {
+          "authenticator": "identity-provider-redirector",
+          "requirement": "ALTERNATIVE",
+          "priority": 20
+        },
+        {
+          "flowAlias": "navegador-senha-e-2fa",
+          "authenticatorFlow": true,
+          "requirement": "ALTERNATIVE",
+          "priority": 30
+        }
+      ]
+    },
+    {
+      "alias": "navegador-senha-e-2fa",
+      "description": "Senha e código do aplicativo autenticador",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "auth-username-password-form",
+          "requirement": "REQUIRED",
+          "priority": 10
+        },
+        {
+          "authenticator": "auth-otp-form",
+          "requirement": "REQUIRED",
+          "priority": 20
+        }
+      ]
+    },
+    {
+      "alias": "segundo-fator-apos-sso",
+      "description": "Código do aplicativo autenticador depois do login no diretório do fundo",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "auth-otp-form",
+          "requirement": "REQUIRED",
+          "priority": 10
+        }
+      ]
+    }
+  ],
+  "browserFlow": "navegador-com-2fa",
+  "identityProviders": [
+    {
+      "alias": "diretorio-oidc",
+      "displayName": "Diretório do fundo (OpenID Connect)",
+      "providerId": "oidc",
+      "enabled": true,
+      "trustEmail": true,
+      "firstBrokerLoginFlowAlias": "first broker login",
+      "postBrokerLoginFlowAlias": "segundo-fator-apos-sso",
+      "config": {
+        "useJwksUrl": "true",
+        "validateSignature": "true",
+        "pkceEnabled": "true",
+        "pkceMethod": "S256",
+        "clientAuthMethod": "client_secret_post",
+        "defaultScope": "openid profile email",
+        "syncMode": "FORCE"
+      }
+    },
+    {
+      "alias": "diretorio-saml",
+      "displayName": "Diretório do fundo (SAML)",
+      "providerId": "saml",
+      "enabled": true,
+      "trustEmail": true,
+      "firstBrokerLoginFlowAlias": "first broker login",
+      "postBrokerLoginFlowAlias": "segundo-fator-apos-sso",
+      "config": {
+        "useMetadataDescriptorUrl": "true",
+        "validateSignature": "true",
+        "wantAssertionsSigned": "true",
+        "postBindingResponse": "true",
+        "postBindingAuthnRequest": "true",
+        "nameIDPolicyFormat": "urn:oasis:names:tc:SAML:1.1:nameid-format:unspecified",
+        "principalType": "SUBJECT",
+        "syncMode": "FORCE"
+      }
+    }
+  ],
+  "identityProviderMappers": [
+    {
+      "name": "grupo para perfil administrador",
+      "identityProviderAlias": "diretorio-oidc",
+      "identityProviderMapper": "oidc-advanced-role-idp-mapper",
+      "config": {
+        "claims": "[{\"key\":\"grupos\",\"value\":\"PLATAFORMA-ADMINISTRADOR\"}]",
+        "are.claim.values.regex": "false",
+        "role": "administrador",
+        "syncMode": "INHERIT"
+      }
+    },
+    {
+      "name": "grupo para perfil gestor",
+      "identityProviderAlias": "diretorio-oidc",
+      "identityProviderMapper": "oidc-advanced-role-idp-mapper",
+      "config": {
+        "claims": "[{\"key\":\"grupos\",\"value\":\"PLATAFORMA-GESTOR\"}]",
+        "are.claim.values.regex": "false",
+        "role": "gestor",
+        "syncMode": "INHERIT"
+      }
+    },
+    {
+      "name": "grupo para perfil atendente",
+      "identityProviderAlias": "diretorio-oidc",
+      "identityProviderMapper": "oidc-advanced-role-idp-mapper",
+      "config": {
+        "claims": "[{\"key\":\"grupos\",\"value\":\"PLATAFORMA-ATENDENTE\"}]",
+        "are.claim.values.regex": "false",
+        "role": "atendente",
+        "syncMode": "INHERIT"
+      }
+    },
+    {
+      "name": "grupo para perfil administrador",
+      "identityProviderAlias": "diretorio-saml",
+      "identityProviderMapper": "saml-advanced-role-idp-mapper",
+      "config": {
+        "attributes": "[{\"key\":\"grupos\",\"value\":\"PLATAFORMA-ADMINISTRADOR\"}]",
+        "are.attribute.values.regex": "false",
+        "role": "administrador",
+        "syncMode": "INHERIT"
+      }
+    },
+    {
+      "name": "grupo para perfil gestor",
+      "identityProviderAlias": "diretorio-saml",
+      "identityProviderMapper": "saml-advanced-role-idp-mapper",
+      "config": {
+        "attributes": "[{\"key\":\"grupos\",\"value\":\"PLATAFORMA-GESTOR\"}]",
+        "are.attribute.values.regex": "false",
+        "role": "gestor",
+        "syncMode": "INHERIT"
+      }
+    },
+    {
+      "name": "grupo para perfil atendente",
+      "identityProviderAlias": "diretorio-saml",
+      "identityProviderMapper": "saml-advanced-role-idp-mapper",
+      "config": {
+        "attributes": "[{\"key\":\"grupos\",\"value\":\"PLATAFORMA-ATENDENTE\"}]",
+        "are.attribute.values.regex": "false",
+        "role": "atendente",
+        "syncMode": "INHERIT"
+      }
+    },
+    {
+      "name": "grupo para perfil auditor",
+      "identityProviderAlias": "diretorio-oidc",
+      "identityProviderMapper": "oidc-advanced-role-idp-mapper",
+      "config": {
+        "claims": "[{\"key\":\"grupos\",\"value\":\"PLATAFORMA-AUDITOR\"}]",
+        "are.claim.values.regex": "false",
+        "role": "auditor",
+        "syncMode": "INHERIT"
+      }
+    },
+    {
+      "name": "grupo para perfil encarregado",
+      "identityProviderAlias": "diretorio-oidc",
+      "identityProviderMapper": "oidc-advanced-role-idp-mapper",
+      "config": {
+        "claims": "[{\"key\":\"grupos\",\"value\":\"PLATAFORMA-ENCARREGADO\"}]",
+        "are.claim.values.regex": "false",
+        "role": "encarregado",
+        "syncMode": "INHERIT"
+      }
+    },
+    {
+      "name": "grupo para perfil rh-patrocinador",
+      "identityProviderAlias": "diretorio-oidc",
+      "identityProviderMapper": "oidc-advanced-role-idp-mapper",
+      "config": {
+        "claims": "[{\"key\":\"grupos\",\"value\":\"PLATAFORMA-RH-PATROCINADOR\"}]",
+        "are.claim.values.regex": "false",
+        "role": "rh-patrocinador",
+        "syncMode": "INHERIT"
+      }
+    },
+    {
+      "name": "grupo para perfil auditor",
+      "identityProviderAlias": "diretorio-saml",
+      "identityProviderMapper": "saml-advanced-role-idp-mapper",
+      "config": {
+        "attributes": "[{\"key\":\"grupos\",\"value\":\"PLATAFORMA-AUDITOR\"}]",
+        "are.attribute.values.regex": "false",
+        "role": "auditor",
+        "syncMode": "INHERIT"
+      }
+    },
+    {
+      "name": "grupo para perfil encarregado",
+      "identityProviderAlias": "diretorio-saml",
+      "identityProviderMapper": "saml-advanced-role-idp-mapper",
+      "config": {
+        "attributes": "[{\"key\":\"grupos\",\"value\":\"PLATAFORMA-ENCARREGADO\"}]",
+        "are.attribute.values.regex": "false",
+        "role": "encarregado",
+        "syncMode": "INHERIT"
+      }
+    },
+    {
+      "name": "grupo para perfil rh-patrocinador",
+      "identityProviderAlias": "diretorio-saml",
+      "identityProviderMapper": "saml-advanced-role-idp-mapper",
+      "config": {
+        "attributes": "[{\"key\":\"grupos\",\"value\":\"PLATAFORMA-RH-PATROCINADOR\"}]",
+        "are.attribute.values.regex": "false",
+        "role": "rh-patrocinador",
+        "syncMode": "INHERIT"
+      }
+    },
+    {
+      "name": "atributo email",
+      "identityProviderAlias": "diretorio-saml",
+      "identityProviderMapper": "saml-user-attribute-idp-mapper",
+      "config": {
+        "attribute.name": "email",
+        "user.attribute": "email",
+        "syncMode": "INHERIT"
+      }
+    },
+    {
+      "name": "atributo firstName",
+      "identityProviderAlias": "diretorio-saml",
+      "identityProviderMapper": "saml-user-attribute-idp-mapper",
+      "config": {
+        "attribute.name": "firstName",
+        "user.attribute": "firstName",
+        "syncMode": "INHERIT"
+      }
+    },
+    {
+      "name": "atributo lastName",
+      "identityProviderAlias": "diretorio-saml",
+      "identityProviderMapper": "saml-user-attribute-idp-mapper",
+      "config": {
+        "attribute.name": "lastName",
+        "user.attribute": "lastName",
+        "syncMode": "INHERIT"
+      }
+    }
+  ],
+  "passwordPolicy": "length(14) and notUsername and notEmail and passwordHistory(5)",
+  "permanentLockout": false,
+  "failureFactor": 5,
+  "eventsEnabled": true,
+  "eventsExpiration": 15552000,
+  "eventsListeners": [
+    "jboss-logging"
+  ],
+  "adminEventsEnabled": true,
+  "adminEventsDetailsEnabled": false
+}

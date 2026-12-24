@@ -1,0 +1,105 @@
+{{- /* A cada versão: prepara os bancos e usuários e, depois, aplica as migrações. */ -}}
+{{- $sufixo := include "plataforma.sufixoTarefa" . -}}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: preparacao-do-banco-{{ $sufixo }}
+  labels:
+    {{- include "plataforma.rotulos" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+spec:
+  backoffLimit: 10
+  template:
+    metadata:
+      labels:
+        {{- include "plataforma.seletor" (list . "preparacao-do-banco") | nindent 8 }}
+    spec:
+      {{- include "plataforma.segurancaPod" . | nindent 6 }}
+      restartPolicy: Never
+      containers:
+        - name: preparacao
+          image: {{ include "plataforma.imagem" (list . "ferramentas") }}
+          imagePullPolicy: {{ .Values.imagens.politica }}
+          command: [/ferramentas/preparar-banco.sh]
+          securityContext:
+            {{- include "plataforma.segurancaConteiner" . | nindent 12 }}
+          env:
+            {{- include "plataforma.conexaoPsql" . | nindent 12 }}
+            {{- include "plataforma.segredo" (list "PGUSER" "administrador-banco" "username") | nindent 12 }}
+            {{- include "plataforma.segredo" (list "PGPASSWORD" "administrador-banco" "password") | nindent 12 }}
+            - name: BANCO_NOME
+              value: {{ .Values.banco.nome }}
+            - name: BANCO_KEYCLOAK
+              value: {{ .Values.banco.nomeKeycloak }}
+            {{- range $usuario := list "proprietario" "aplicacao" "keycloak" "copia" }}
+            {{- include "plataforma.segredo" (list (printf "SENHA_%s" (upper $usuario)) (printf "banco-%s" $usuario) "senha") | nindent 12 }}
+            {{- end }}
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { memory: 128Mi }
+          volumeMounts:
+            {{- include "plataforma.montagemCertificados" . | nindent 12 }}
+      volumes:
+        {{- include "plataforma.volumeCertificados" . | nindent 8 }}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: migracao-{{ $sufixo }}
+  labels:
+    {{- include "plataforma.rotulos" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-4"
+spec:
+  backoffLimit: 10
+  template:
+    metadata:
+      labels:
+        {{- include "plataforma.seletor" (list . "migracao") | nindent 8 }}
+    spec:
+      {{- include "plataforma.segurancaPod" . | nindent 6 }}
+      restartPolicy: Never
+      containers:
+        - name: migracao
+          image: {{ include "plataforma.imagem" (list . "backend") }}
+          imagePullPolicy: {{ .Values.imagens.politica }}
+          securityContext:
+            {{- include "plataforma.segurancaConteiner" . | nindent 12 }}
+          env:
+            - name: SPRING_PROFILES_ACTIVE
+              value: migracao
+            - name: BANCO_URL
+              value: {{ include "plataforma.jdbc" (list . .Values.banco.nome) | quote }}
+            - name: BANCO_USUARIO
+              value: aplicacao
+            {{- include "plataforma.segredo" (list "BANCO_SENHA" "banco-aplicacao" "senha") | nindent 12 }}
+            - name: BANCO_MIGRACAO_USUARIO
+              value: proprietario
+            {{- include "plataforma.segredo" (list "BANCO_MIGRACAO_SENHA" "banco-proprietario" "senha") | nindent 12 }}
+            - name: LOGS_FORMATO
+              value: ecs
+          envFrom:
+            - secretRef:
+                name: criptografia
+          resources:
+            {{- toYaml .Values.backend.recursos | nindent 12 }}
+          volumeMounts:
+            - { name: temporario, mountPath: /tmp }
+            {{- include "plataforma.montagemCertificados" . | nindent 12 }}
+      volumes:
+        - name: temporario
+          emptyDir: {}
+        {{- include "plataforma.volumeCertificados" . | nindent 8 }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: certificados-do-banco
+  labels:
+    {{- include "plataforma.rotulos" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-10"
+data:
+  banco.pem: |
+    {{- .Files.Get (printf "arquivos/certificados/%s" .Values.banco.certificados) | required "banco.certificados não existe em arquivos/certificados" | nindent 4 }}

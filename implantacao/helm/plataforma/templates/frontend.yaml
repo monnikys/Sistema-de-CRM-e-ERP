@@ -1,0 +1,85 @@
+{{- $seletor := include "plataforma.seletor" (list . "frontend") -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  labels:
+    {{- include "plataforma.rotulos" . | nindent 4 }}
+    {{- $seletor | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "10"
+spec:
+  replicas: {{ .Values.frontend.replicas }}
+  selector:
+    matchLabels:
+      {{- $seletor | nindent 6 }}
+  strategy:
+    rollingUpdate:
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        {{- $seletor | nindent 8 }}
+    spec:
+      {{- include "plataforma.segurancaPod" . | nindent 6 }}
+      {{- include "plataforma.distribuicao" (list . "frontend") | nindent 6 }}
+      terminationGracePeriodSeconds: 60
+      containers:
+        - name: frontend
+          image: {{ include "plataforma.imagem" (list . "frontend") }}
+          imagePullPolicy: {{ .Values.imagens.politica }}
+          securityContext:
+            {{- include "plataforma.segurancaConteiner" . | nindent 12 }}
+          env:
+            - name: IDENTIDADE_URL
+              value: https://{{ .Values.enderecos.identidade }}
+            - name: IDENTIDADE_REALM
+              value: {{ .Values.identidade.realm }}
+            - name: IDENTIDADE_CLIENTE
+              value: frontend-web
+          # O balanceador leva alguns segundos para deixar de enviar requisições a um pod que será encerrado.
+          lifecycle:
+            preStop:
+              sleep: { seconds: 15 }
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet: { path: /saude, port: http }
+          livenessProbe:
+            httpGet: { path: /saude, port: http }
+          resources:
+            {{- toYaml .Values.frontend.recursos | nindent 12 }}
+          volumeMounts:
+            # O nginx gera a configuração na inicialização, a partir das variáveis acima.
+            - { name: temporario, mountPath: /etc/nginx/conf.d, subPath: conf }
+            - { name: temporario, mountPath: /tmp, subPath: tmp }
+      volumes:
+        - name: temporario
+          emptyDir: { sizeLimit: 64Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+  labels:
+    {{- include "plataforma.rotulos" . | nindent 4 }}
+  annotations:
+    alb.ingress.kubernetes.io/healthcheck-path: /saude
+spec:
+  selector:
+    {{- $seletor | nindent 4 }}
+  ports:
+    - { name: http, port: 8080, targetPort: http }
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: frontend
+  labels:
+    {{- include "plataforma.rotulos" . | nindent 4 }}
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      {{- $seletor | nindent 6 }}

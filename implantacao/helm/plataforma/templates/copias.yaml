@@ -1,0 +1,85 @@
+{{- if .Values.copias.ativo }}
+{{- $raiz := . }}
+{{- $tarefas := list
+  (dict "nome" "copia-do-banco" "programa" "copiar-banco.sh" "horario" .Values.copias.horarioBanco "destino" .Values.copias.destinoBanco)
+  (dict "nome" "copia-da-trilha" "programa" "copiar-trilha.sh" "horario" .Values.copias.horarioTrilha "destino" .Values.copias.destinoTrilha) }}
+{{- range $tarefas }}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ .nome }}
+  labels:
+    {{- include "plataforma.rotulos" $raiz | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "10"
+spec:
+  schedule: {{ .horario | quote }}
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 7200
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 5
+  jobTemplate:
+    spec:
+      backoffLimit: 3
+      template:
+        metadata:
+          labels:
+            {{- include "plataforma.seletor" (list $raiz .nome) | nindent 12 }}
+            {{- with $raiz.Values.contas.copias.rotulosDoPod }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+        spec:
+          {{- include "plataforma.segurancaPod" $raiz | nindent 10 }}
+          serviceAccountName: copias
+          restartPolicy: Never
+          containers:
+            - name: copia
+              image: {{ include "plataforma.imagem" (list $raiz "ferramentas") }}
+              imagePullPolicy: {{ $raiz.Values.imagens.politica }}
+              command: [/ferramentas/{{ .programa }}]
+              securityContext:
+                {{- include "plataforma.segurancaConteiner" $raiz | nindent 16 }}
+              env:
+                {{- include "plataforma.conexaoPsql" $raiz | nindent 16 }}
+                - name: PGUSER
+                  value: copia
+                {{- include "plataforma.segredo" (list "PGPASSWORD" "banco-copia" "senha") | nindent 16 }}
+                - name: BANCOS
+                  value: {{ $raiz.Values.banco.nome }} {{ $raiz.Values.banco.nomeKeycloak }}
+                - name: BANCO_NOME
+                  value: {{ $raiz.Values.banco.nome }}
+                - name: CHAVE_PUBLICA
+                  value: {{ $raiz.Values.copias.chavePublica }}
+                - name: DESTINO
+                  value: copias:{{ .destino }}
+                {{- range $opcao, $valor := $raiz.Values.copias.armazenamento }}
+                - name: RCLONE_CONFIG_COPIAS_{{ upper $opcao }}
+                  value: {{ $valor | quote }}
+                {{- end }}
+              resources:
+                {{- toYaml $raiz.Values.copias.recursos | nindent 16 }}
+              volumeMounts:
+                - { name: trabalho, mountPath: /trabalho }
+                - { name: temporario, mountPath: /tmp }
+                {{- include "plataforma.montagemCertificados" $raiz | nindent 16 }}
+          volumes:
+            - name: trabalho
+              emptyDir: { sizeLimit: {{ $raiz.Values.copias.espacoTemporario }} }
+            - name: temporario
+              emptyDir: { sizeLimit: 64Mi }
+            {{- include "plataforma.volumeCertificados" $raiz | nindent 12 }}
+{{- end }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: copias
+  labels:
+    {{- include "plataforma.rotulos" . | nindent 4 }}
+  {{- with .Values.contas.copias.anotacoes }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+{{- end }}

@@ -1,0 +1,8 @@
+# Vulnerabilidades aceitas por tempo limitado. Cada item precisa de "id", "statement" (motivo) e
+# "expired_at" (data em que volta a bloquear a publicação). Exemplo:
+#
+# vulnerabilities:
+#   - id: CVE-2026-00000
+#     statement: O componente afetado não é usado pela plataforma.
+#     expired_at: 2027-01-31
+vulnerabilities: []

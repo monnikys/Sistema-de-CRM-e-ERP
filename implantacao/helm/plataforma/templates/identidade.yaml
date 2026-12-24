@@ -1,0 +1,130 @@
+{{- $seletor := include "plataforma.seletor" (list . "identidade") -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: realm-do-fundo
+  labels:
+    {{- include "plataforma.rotulos" . | nindent 4 }}
+data:
+  # O Keycloak só importa o arquivo se o realm ainda não existir.
+  realm.json: |
+    {{- include "plataforma.realm" . | nindent 4 }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: identidade
+  labels:
+    {{- include "plataforma.rotulos" . | nindent 4 }}
+    {{- $seletor | nindent 4 }}
+spec:
+  replicas: {{ .Values.identidade.replicas }}
+  selector:
+    matchLabels:
+      {{- $seletor | nindent 6 }}
+  strategy:
+    rollingUpdate:
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        {{- $seletor | nindent 8 }}
+    spec:
+      {{- include "plataforma.segurancaPod" . | nindent 6 }}
+      {{- include "plataforma.distribuicao" (list . "identidade") | nindent 6 }}
+      terminationGracePeriodSeconds: 60
+      containers:
+        - name: keycloak
+          image: {{ .Values.imagens.keycloak }}
+          imagePullPolicy: {{ .Values.imagens.politica }}
+          args: [start, --import-realm]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+            # Sem disco somente de leitura: o Keycloak recompila a própria configuração ao iniciar.
+            runAsUser: 1000
+          env:
+            - name: KC_HOSTNAME
+              value: https://{{ .Values.enderecos.identidade }}
+            - name: KC_HOSTNAME_BACKCHANNEL_DYNAMIC
+              value: "true"
+            - name: KC_HTTP_ENABLED
+              value: "true"
+            - name: KC_PROXY_HEADERS
+              value: xforwarded
+            - name: KC_HEALTH_ENABLED
+              value: "true"
+            - name: KC_METRICS_ENABLED
+              value: "true"
+            - name: KC_DB
+              value: postgres
+            - name: KC_DB_URL
+              value: {{ include "plataforma.jdbc" (list . .Values.banco.nomeKeycloak) | quote }}
+            - name: KC_DB_USERNAME
+              value: keycloak
+            {{- include "plataforma.segredo" (list "KC_DB_PASSWORD" "banco-keycloak" "senha") | nindent 12 }}
+            # Conta temporária, usada só no primeiro acesso (veja implantacao/helm/LEIAME.md).
+            - name: KC_BOOTSTRAP_ADMIN_USERNAME
+              value: implantacao
+            {{- include "plataforma.segredo" (list "KC_BOOTSTRAP_ADMIN_PASSWORD" "identidade" "administrador") | nindent 12 }}
+            {{- if eq .Values.identidade.diretorio.tipo "oidc" }}
+            {{- include "plataforma.segredo" (list "DIRETORIO_SEGREDO" "identidade" "diretorio") | nindent 12 }}
+            {{- end }}
+            # Logins e alterações administrativas saem no log em JSON, para o SIEM.
+            - name: KC_LOG_CONSOLE_OUTPUT
+              value: json
+            - name: KC_LOG_LEVEL
+              value: INFO,org.keycloak.events:DEBUG
+          # O balanceador leva alguns segundos para deixar de enviar requisições a um pod que será encerrado.
+          lifecycle:
+            preStop:
+              sleep: { seconds: 15 }
+          ports:
+            - { name: http, containerPort: 8080 }
+            - { name: gestao, containerPort: 9000 }
+          startupProbe:
+            httpGet: { path: /health/started, port: gestao }
+            periodSeconds: 5
+            failureThreshold: 60
+          livenessProbe:
+            httpGet: { path: /health/live, port: gestao }
+          readinessProbe:
+            httpGet: { path: /health/ready, port: gestao }
+          resources:
+            {{- toYaml .Values.identidade.recursos | nindent 12 }}
+          volumeMounts:
+            - { name: realm, mountPath: /opt/keycloak/data/import, readOnly: true }
+            {{- include "plataforma.montagemCertificados" . | nindent 12 }}
+      volumes:
+        - name: realm
+          configMap:
+            name: realm-do-fundo
+        {{- include "plataforma.volumeCertificados" . | nindent 8 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: identidade
+  labels:
+    {{- include "plataforma.rotulos" . | nindent 4 }}
+  annotations:
+    alb.ingress.kubernetes.io/healthcheck-path: /health/ready
+    alb.ingress.kubernetes.io/healthcheck-port: "9000"
+spec:
+  selector:
+    {{- $seletor | nindent 4 }}
+  ports:
+    - { name: http, port: 8080, targetPort: http }
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: identidade
+  labels:
+    {{- include "plataforma.rotulos" . | nindent 4 }}
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      {{- $seletor | nindent 6 }}

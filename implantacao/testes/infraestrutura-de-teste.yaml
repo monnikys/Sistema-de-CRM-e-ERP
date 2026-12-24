@@ -1,0 +1,87 @@
+# Substitutos locais do banco gerenciado e do armazenamento de objetos.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: infraestrutura
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: servidor-banco
+  namespace: infraestrutura
+spec:
+  selector: { matchLabels: { app: servidor-banco } }
+  template:
+    metadata: { labels: { app: servidor-banco } }
+    spec:
+      securityContext: { fsGroup: 70 }
+      containers:
+        - name: postgres
+          image: postgres:18-alpine
+          imagePullPolicy: Never
+          args:
+            - -c
+            - ssl=on
+            - -c
+            - ssl_cert_file=/tls/tls.crt
+            - -c
+            - ssl_key_file=/tls/tls.key
+          env:
+            - { name: POSTGRES_PASSWORD, value: superusuario-de-teste }
+          readinessProbe:
+            exec: { command: [pg_isready, -h, 127.0.0.1] }
+            periodSeconds: 2
+          volumeMounts:
+            - { name: tls, mountPath: /tls }
+            - { name: inicio, mountPath: /docker-entrypoint-initdb.d }
+      volumes:
+        - name: tls
+          secret: { secretName: tls-banco, defaultMode: 0640 }
+        - name: inicio
+          configMap: { name: inicio-banco }
+---
+# Administrador sem poder de superusuário, como nos serviços gerenciados.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: inicio-banco
+  namespace: infraestrutura
+data:
+  administrador.sql: CREATE ROLE administrador LOGIN CREATEROLE CREATEDB PASSWORD 'administrador-de-teste';
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: servidor-banco
+  namespace: infraestrutura
+spec:
+  selector: { app: servidor-banco }
+  ports: [{ port: 5432 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: armazenamento
+  namespace: infraestrutura
+spec:
+  selector: { matchLabels: { app: armazenamento } }
+  template:
+    metadata: { labels: { app: armazenamento } }
+    spec:
+      containers:
+        - name: s3
+          image: plataforma.teste/ferramentas:teste
+          imagePullPolicy: Never
+          command: [sh, -c, "mkdir -p /dados/copias && exec rclone serve s3 /dados --addr :443 --auth-key chave,segredo"]
+          securityContext: { runAsUser: 0 }
+          volumeMounts: [{ name: dados, mountPath: /dados }]
+      volumes: [{ name: dados, emptyDir: {} }]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: armazenamento
+  namespace: infraestrutura
+spec:
+  selector: { app: armazenamento }
+  ports: [{ port: 443 }]

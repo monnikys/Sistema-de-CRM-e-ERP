@@ -1,0 +1,42 @@
+# Valores do teste em cluster local (cluster-local.sh). Não servem para nenhum ambiente real.
+enderecos:
+  plataforma: plataforma.teste
+  identidade: identidade.teste
+imagens:
+  registro: plataforma.teste
+  etiqueta: teste
+  keycloak: keycloak/keycloak:26.8.4
+  politica: Never
+backend:
+  recursos: { requests: { cpu: 100m, memory: 512Mi }, limits: { memory: 1Gi } }
+identidade:
+  nomeDoFundo: Fundo de Teste
+  recursos: { requests: { cpu: 100m, memory: 512Mi }, limits: { memory: 1Gi } }
+  diretorio:
+    tipo: oidc
+    opcoes:
+      issuer: https://diretorio.teste
+      authorizationUrl: https://diretorio.teste/autorizar
+      tokenUrl: https://diretorio.teste/token
+      jwksUrl: https://diretorio.teste/chaves
+      clientId: plataforma-crm-erp
+banco:
+  endereco: servidor-banco.infraestrutura.svc.cluster.local
+  certificados: teste.pem
+segredos:
+  modo: existente
+copias:
+  destinoBanco: copias/banco
+  destinoTrilha: copias/trilha
+  armazenamento:
+    type: s3
+    provider: Rclone
+    endpoint: http://armazenamento.infraestrutura.svc.cluster.local:443
+    access_key_id: chave
+    secret_access_key: segredo
+entrada:
+  classe: traefik
+  certificado: tls-teste
+rede:
+  origensDaEntrada: ["10.42.0.0/16"]
+  banco: ["10.42.0.0/16", "10.43.0.0/16"]

@@ -1,0 +1,139 @@
+# Valores comuns a todos os fundos. As diferenças de cada ambiente ficam em
+# implantacao/fundos/<fundo>/<ambiente>/valores.yaml.
+
+# Endereços do ambiente, sem "https://".
+enderecos:
+  plataforma: ""
+  identidade: ""
+
+imagens:
+  # Registro das imagens da plataforma. Sem resumo nem etiqueta, vale a versão do pacote.
+  registro: ghcr.io/monnikys/sistema-de-crm-e-erp
+  etiqueta: ""
+  # Resumo (sha256) de cada imagem, preenchido pela esteira de publicação. Tem precedência sobre a
+  # etiqueta e garante que o pacote sempre implante exatamente as imagens que foram assinadas.
+  resumos:
+    backend: ""
+    frontend: ""
+    ferramentas: ""
+  keycloak: quay.io/keycloak/keycloak:26.8.4
+  politica: IfNotPresent
+  # Nomes de Secrets com a credencial do registro, quando ele for privado.
+  credenciais: []
+
+backend:
+  replicas: 2
+  recursos:
+    requests: { cpu: 500m, memory: 1Gi }
+    limits: { memory: 1536Mi }
+  cargaTamanhoMaximo: 20MB
+
+frontend:
+  replicas: 2
+  recursos:
+    requests: { cpu: 50m, memory: 64Mi }
+    limits: { memory: 128Mi }
+
+identidade:
+  replicas: 2
+  recursos:
+    requests: { cpu: 500m, memory: 1Gi }
+    limits: { memory: 1536Mi }
+  realm: fundo
+  nomeDoFundo: ""
+  # Ligação com o diretório do fundo. Vale só na criação do realm; depois, altere no Keycloak.
+  diretorio:
+    # "nenhum", "oidc" ou "saml".
+    tipo: nenhum
+    nome: Diretório do fundo
+    # Opções do provedor de identidade do Keycloak, descritas em docs/identidade-e-sso.md. O
+    # segredo do cliente OpenID Connect vem do cofre, na chave "diretorio" do segredo "identidade".
+    opcoes: {}
+
+banco:
+  endereco: ""
+  porta: 5432
+  nome: sistema_crm_erp
+  nomeKeycloak: keycloak
+  # Autoridades aceitas no certificado do servidor: um arquivo de arquivos/certificados.
+  certificados: aws-sa-east-1.pem
+  # "verify-full" confere o certificado e o nome do servidor. Outro valor só em testes.
+  modoTls: verify-full
+
+# Origem das senhas e chaves. "externo" lê do cofre de segredos da nuvem, com o External Secrets
+# Operator; "existente" espera Secrets com os mesmos nomes já criados no namespace.
+segredos:
+  modo: externo
+  # Especificação do provedor no SecretStore (aws ou azurekv).
+  provedor: {}
+  intervalo: 1h
+  # Nomes no cofre; cada segredo é um JSON. O conteúdo está em implantacao/helm/LEIAME.md.
+  nomes:
+    administradorBanco: administrador-banco
+    banco: banco
+    criptografia: criptografia
+    identidade: identidade
+
+# Conta de serviço das cópias, que recebe a permissão de gravar no armazenamento.
+contas:
+  segredos:
+    anotacoes: {}
+  copias:
+    anotacoes: {}
+    rotulosDoPod: {}
+
+copias:
+  ativo: true
+  # Chave pública age do fundo. A privada nunca entra no ambiente.
+  chavePublica: ""
+  # Balde e prefixo (AWS) ou contêiner e prefixo (Azure).
+  destinoBanco: ""
+  destinoTrilha: ""
+  # Opções do rclone, gravadas em RCLONE_CONFIG_COPIAS_<OPÇÃO>.
+  armazenamento: {}
+  # Horários em UTC.
+  horarioBanco: "0 5 * * *"
+  horarioTrilha: "30 4 * * *"
+  recursos:
+    requests: { cpu: 250m, memory: 256Mi }
+    limits: { memory: 512Mi }
+  espacoTemporario: 20Gi
+
+entrada:
+  # "ingress" (AWS e testes) ou "gateway" (Azure, com o Application Gateway for Containers).
+  tipo: ingress
+  classe: ""
+  anotacoes: {}
+  # Secret com o certificado TLS. Vazio quando o certificado fica no balanceador, como na AWS.
+  certificado: ""
+  # Nome no cofre do certificado em PEM; se informado, cria o Secret acima.
+  certificadoNoCofre: ""
+  # Só na AWS: cria a classe de entrada do modo automático do EKS.
+  aws:
+    criarClasse: false
+    esquema: internet-facing
+    certificados: []
+    redesPermitidas: []
+  # Só no Azure: identificadores do balanceador e da política de firewall.
+  azure:
+    balanceador: ""
+    frontend: ""
+    politicaDeFirewall: ""
+
+rede:
+  # Redes de onde chegam as requisições (sub-redes do balanceador).
+  origensDaEntrada: []
+  # Redes do banco de dados.
+  banco: []
+  # Endereço do serviço de DNS, quando ele não roda em pods do kube-system (modo automático do EKS).
+  dns: []
+  # O Keycloak e as cópias saem por HTTPS para o diretório do fundo e para o armazenamento. Com
+  # endereços privados fixos, restrinja aqui.
+  saidaHttps: ["0.0.0.0/0"]
+
+telemetria:
+  ativa: false
+  url: ""
+  # Porta e namespace do coletor, para a regra de rede.
+  porta: 4318
+  namespace: ""

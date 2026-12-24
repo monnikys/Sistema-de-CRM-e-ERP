@@ -1,0 +1,8 @@
+apiVersion: v2
+name: plataforma
+description: Plataforma de CRM e ERP para fundos de pensão, em ambiente dedicado por fundo
+type: application
+# As duas versões são definidas pela esteira de publicação, a partir da etiqueta do repositório.
+version: 0.1.0
+appVersion: "0.1.0"
+kubeVersion: ">=1.35.0-0"

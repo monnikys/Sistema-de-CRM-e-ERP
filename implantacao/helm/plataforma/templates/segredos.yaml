@@ -1,0 +1,83 @@
+{{- if eq .Values.segredos.modo "externo" }}
+{{- $raiz := . }}
+{{- $nomes := .Values.segredos.nomes }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: segredos
+  labels:
+    {{- include "plataforma.rotulos" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-20"
+    {{- with .Values.contas.segredos.anotacoes }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+---
+apiVersion: external-secrets.io/v1
+kind: SecretStore
+metadata:
+  name: cofre
+  labels:
+    {{- include "plataforma.rotulos" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-20"
+spec:
+  provider:
+    {{- required "Informe segredos.provedor." .Values.segredos.provedor | toYaml | nindent 4 }}
+{{- /* Cada componente recebe um Secret só com a senha que usa. */}}
+{{- $lista := list }}
+{{- range list "proprietario" "aplicacao" "keycloak" "copia" }}
+{{- $lista = append $lista (dict "nome" (printf "banco-%s" .) "campos" (dict "senha" (dict "key" $nomes.banco "property" .))) }}
+{{- end }}
+{{- $lista = append $lista (dict "nome" "administrador-banco" "tudo" $nomes.administradorBanco) }}
+{{- $lista = append $lista (dict "nome" "criptografia" "tudo" $nomes.criptografia) }}
+{{- $lista = append $lista (dict "nome" "identidade" "tudo" $nomes.identidade) }}
+{{- with .Values.entrada.certificadoNoCofre }}
+{{- $lista = append $lista (dict "nome" $raiz.Values.entrada.certificado "certificado" .) }}
+{{- end }}
+{{- range $lista }}
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: {{ .nome }}
+  labels:
+    {{- include "plataforma.rotulos" $raiz | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-10"
+spec:
+  refreshInterval: {{ $raiz.Values.segredos.intervalo }}
+  secretStoreRef:
+    name: cofre
+    kind: SecretStore
+  target:
+    name: {{ .nome }}
+    # Apagar a definição por engano não derruba o ambiente.
+    creationPolicy: Owner
+    deletionPolicy: Retain
+    {{- if .certificado }}
+    template:
+      type: kubernetes.io/tls
+      data:
+        tls.crt: '{{ "{{ .certificado | filterPEM \"CERTIFICATE\" }}" }}'
+        tls.key: '{{ "{{ .certificado | filterPEM \"PRIVATE KEY\" }}" }}'
+    {{- end }}
+  {{- if .tudo }}
+  dataFrom:
+    - extract:
+        key: {{ .tudo | quote }}
+  {{- else if .certificado }}
+  data:
+    - secretKey: certificado
+      remoteRef:
+        key: secret/{{ .certificado }}
+  {{- else }}
+  data:
+    {{- range $campo, $origem := .campos }}
+    - secretKey: {{ $campo }}
+      remoteRef:
+        {{- toYaml $origem | nindent 8 }}
+    {{- end }}
+  {{- end }}
+{{- end }}
+{{- end }}

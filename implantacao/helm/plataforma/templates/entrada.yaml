@@ -1,0 +1,184 @@
+{{- /*
+Só o necessário fica acessível de fora: a interface, a API e, no Keycloak, as páginas do realm do
+fundo. O console de administração e o realm "master" não têm rota de entrada.
+*/ -}}
+{{- $rotas := list
+  (dict "endereco" .Values.enderecos.plataforma "caminho" "/api" "servico" "backend")
+  (dict "endereco" .Values.enderecos.plataforma "caminho" "/" "servico" "frontend")
+  (dict "endereco" .Values.enderecos.identidade "caminho" (printf "/realms/%s" .Values.identidade.realm) "servico" "identidade")
+  (dict "endereco" .Values.enderecos.identidade "caminho" "/resources" "servico" "identidade") -}}
+{{- $enderecos := list .Values.enderecos.plataforma .Values.enderecos.identidade -}}
+{{- if eq .Values.entrada.tipo "ingress" }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: entrada
+  labels:
+    {{- include "plataforma.rotulos" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "10"
+    {{- with .Values.entrada.anotacoes }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  {{- with .Values.entrada.classe }}
+  ingressClassName: {{ . }}
+  {{- end }}
+  {{- with .Values.entrada.certificado }}
+  tls:
+    - secretName: {{ . }}
+      hosts: {{ $enderecos | toJson }}
+  {{- end }}
+  rules:
+    {{- range $endereco := $enderecos }}
+    - host: {{ $endereco }}
+      http:
+        paths:
+          {{- range $rotas }}
+          {{- if eq .endereco $endereco }}
+          - path: {{ .caminho }}
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ .servico }}
+                port:
+                  name: http
+          {{- end }}
+          {{- end }}
+    {{- end }}
+{{- with .Values.entrada.aws }}
+{{- if .criarClasse }}
+---
+apiVersion: eks.amazonaws.com/v1
+kind: IngressClassParams
+metadata:
+  name: {{ $.Values.entrada.classe }}
+  labels:
+    {{- include "plataforma.rotulos" $ | nindent 4 }}
+spec:
+  scheme: {{ .esquema }}
+  targetType: ip
+  sslPolicy: ELBSecurityPolicy-TLS13-1-2-Res-2021-06
+  certificateARNs:
+    {{- toYaml (required "Informe entrada.aws.certificados." .certificados) | nindent 4 }}
+  {{- with .redesPermitidas }}
+  inboundCIDRs:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  loadBalancerAttributes:
+    - key: routing.http.drop_invalid_header_fields.enabled
+      value: "true"
+    - key: deletion_protection.enabled
+      value: "true"
+---
+apiVersion: networking.k8s.io/v1
+kind: IngressClass
+metadata:
+  name: {{ $.Values.entrada.classe }}
+  labels:
+    {{- include "plataforma.rotulos" $ | nindent 4 }}
+spec:
+  controller: eks.amazonaws.com/alb
+  parameters:
+    apiGroup: eks.amazonaws.com
+    kind: IngressClassParams
+    name: {{ $.Values.entrada.classe }}
+{{- end }}
+{{- end }}
+{{- else }}
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: entrada
+  labels:
+    {{- include "plataforma.rotulos" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "10"
+    {{- with .Values.entrada.azure.balanceador }}
+    alb.networking.azure.io/alb-id: {{ . }}
+    {{- end }}
+    {{- with .Values.entrada.anotacoes }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  gatewayClassName: {{ .Values.entrada.classe }}
+  {{- with .Values.entrada.azure.frontend }}
+  addresses:
+    - type: alb.networking.azure.io/alb-frontend
+      value: {{ . }}
+  {{- end }}
+  listeners:
+    - name: http
+      port: 80
+      protocol: HTTP
+      allowedRoutes: { namespaces: { from: Same } }
+    - name: https
+      port: 443
+      protocol: HTTPS
+      allowedRoutes: { namespaces: { from: Same } }
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: {{ required "Informe entrada.certificado." .Values.entrada.certificado }}
+---
+# Toda requisição sem TLS é redirecionada.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: redirecionamento-tls
+  labels:
+    {{- include "plataforma.rotulos" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "10"
+spec:
+  parentRefs:
+    - { name: entrada, sectionName: http }
+  hostnames: {{ $enderecos | toJson }}
+  rules:
+    - filters:
+        - type: RequestRedirect
+          requestRedirect: { scheme: https, statusCode: 301 }
+{{- range $indice, $endereco := $enderecos }}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ index (list "plataforma" "identidade") $indice }}
+  labels:
+    {{- include "plataforma.rotulos" $ | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "10"
+spec:
+  parentRefs:
+    - { name: entrada, sectionName: https }
+  hostnames: [{{ $endereco | quote }}]
+  rules:
+    {{- range $rotas }}
+    {{- if eq .endereco $endereco }}
+    - matches:
+        - path: { type: PathPrefix, value: {{ .caminho }} }
+      backendRefs:
+        - { name: {{ .servico }}, port: 8080 }
+    {{- end }}
+    {{- end }}
+{{- end }}
+{{- with .Values.entrada.azure.politicaDeFirewall }}
+---
+apiVersion: alb.networking.azure.io/v1
+kind: WebApplicationFirewallPolicy
+metadata:
+  name: firewall
+  labels:
+    {{- include "plataforma.rotulos" $ | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "10"
+spec:
+  targetRef:
+    group: gateway.networking.k8s.io
+    kind: Gateway
+    name: entrada
+    namespace: {{ $.Release.Namespace }}
+  webApplicationFirewall:
+    id: {{ . }}
+{{- end }}
+{{- end }}

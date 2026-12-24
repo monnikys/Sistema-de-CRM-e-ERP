@@ -1,0 +1,148 @@
+{{- /* Tudo é bloqueado por padrão; cada componente só conversa com quem precisa. */ -}}
+{{- $raiz := . -}}
+{{- define "plataforma.redes" -}}
+{{- range . }}
+- ipBlock:
+    cidr: {{ . }}
+    {{- if eq . "0.0.0.0/0" }}
+    # Serviço de metadados das máquinas, que nenhum componente deve alcançar.
+    except: ["169.254.169.254/32"]
+    {{- end }}
+{{- end }}
+{{- end -}}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: bloqueio-padrao
+  labels:
+    {{- include "plataforma.rotulos" . | nindent 4 }}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: kube-system }
+        {{- with .Values.rede.dns }}
+        {{- include "plataforma.redes" . | nindent 8 }}
+        {{- end }}
+      ports:
+        - { port: 53, protocol: UDP }
+        - { port: 53, protocol: TCP }
+---
+# O balanceador alcança os três serviços e a verificação de saúde do Keycloak.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: entrada-pelo-balanceador
+  labels:
+    {{- include "plataforma.rotulos" . | nindent 4 }}
+spec:
+  podSelector:
+    matchExpressions:
+      - { key: app.kubernetes.io/name, operator: In, values: [backend, frontend, identidade] }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        {{- include "plataforma.redes" (required "Informe rede.origensDaEntrada." .Values.rede.origensDaEntrada) | nindent 8 }}
+      ports:
+        - { port: 8080 }
+        - { port: 9000 }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: backend
+  labels:
+    {{- include "plataforma.rotulos" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "plataforma.seletor" (list . "backend") | nindent 6 }}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              {{- include "plataforma.seletor" (list . "identidade") | nindent 14 }}
+      ports:
+        - { port: 8080 }
+    {{- if .Values.telemetria.ativa }}
+    - to:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: {{ required "Informe telemetria.namespace." .Values.telemetria.namespace }} }
+      ports:
+        - { port: {{ .Values.telemetria.porta }} }
+    {{- end }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: identidade
+  labels:
+    {{- include "plataforma.rotulos" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "plataforma.seletor" (list . "identidade") | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              {{- include "plataforma.seletor" (list . "backend") | nindent 14 }}
+      ports:
+        - { port: 8080 }
+    # Sessões compartilhadas entre as réplicas do Keycloak.
+    - from: &replicas
+        - podSelector:
+            matchLabels:
+              {{- include "plataforma.seletor" (list . "identidade") | nindent 14 }}
+      ports: &portasReplicas
+        - { port: 7800 }
+        - { port: 57800 }
+  egress:
+    - to: *replicas
+      ports: *portasReplicas
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: acesso-ao-banco
+  labels:
+    {{- include "plataforma.rotulos" . | nindent 4 }}
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values: [backend, identidade, preparacao-do-banco, migracao, copia-do-banco, copia-da-trilha]
+  policyTypes: [Egress]
+  egress:
+    - to:
+        {{- include "plataforma.redes" (required "Informe rede.banco." .Values.rede.banco) | nindent 8 }}
+      ports:
+        - { port: {{ .Values.banco.porta }} }
+---
+# Diretório do fundo (Keycloak) e armazenamento (cópias).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: saida-https
+  labels:
+    {{- include "plataforma.rotulos" . | nindent 4 }}
+spec:
+  podSelector:
+    matchExpressions:
+      - { key: app.kubernetes.io/name, operator: In, values: [identidade, copia-do-banco, copia-da-trilha] }
+  policyTypes: [Egress]
+  egress:
+    - to:
+        {{- include "plataforma.redes" .Values.rede.saidaHttps | nindent 8 }}
+      ports:
+        - { port: 443 }
+    # Credenciais temporárias do EKS (Pod Identity), usadas pelas cópias na AWS.
+    - to:
+        - ipBlock: { cidr: 169.254.170.23/32 }
+      ports:
+        - { port: 80 }
