@@ -1,5 +1,5 @@
 # Interface web: compila com Node.js e serve os arquivos com nginx sem privilégios.
-FROM node:22-alpine AS compilacao
+FROM node:26-alpine AS compilacao
 WORKDIR /codigo
 COPY package.json package-lock.json ./
 RUN npm ci
