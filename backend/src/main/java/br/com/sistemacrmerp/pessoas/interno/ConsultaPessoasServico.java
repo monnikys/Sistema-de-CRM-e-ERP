@@ -6,6 +6,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import br.com.sistemacrmerp.comum.Cpf;
 import br.com.sistemacrmerp.comum.NaoEncontradoExcecao;
 import br.com.sistemacrmerp.estrutura.ConsultaEstrutura;
 import br.com.sistemacrmerp.pessoas.ConsultaPessoas;

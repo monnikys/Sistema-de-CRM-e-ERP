@@ -9,6 +9,7 @@ import java.util.stream.Collectors;
 import br.com.sistemacrmerp.auditoria.Acao;
 import br.com.sistemacrmerp.auditoria.TrilhaAuditoria;
 import br.com.sistemacrmerp.comum.Cifrador;
+import br.com.sistemacrmerp.comum.Cpf;
 import br.com.sistemacrmerp.comum.RegraNegocioExcecao;
 import br.com.sistemacrmerp.pessoas.ImportacaoParticipantes;
 import br.com.sistemacrmerp.pessoas.interno.PessoasDados.InscricaoEntrada;

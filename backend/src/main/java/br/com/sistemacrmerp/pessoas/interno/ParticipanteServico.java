@@ -14,6 +14,7 @@ import br.com.sistemacrmerp.auditoria.Diferencas;
 import br.com.sistemacrmerp.auditoria.TrilhaAuditoria;
 import br.com.sistemacrmerp.comum.Cifrador;
 import br.com.sistemacrmerp.comum.ConflitoExcecao;
+import br.com.sistemacrmerp.comum.Cpf;
 import br.com.sistemacrmerp.comum.NaoEncontradoExcecao;
 import br.com.sistemacrmerp.comum.Pagina;
 import br.com.sistemacrmerp.comum.RegraNegocioExcecao;

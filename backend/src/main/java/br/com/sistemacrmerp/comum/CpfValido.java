@@ -1,4 +1,4 @@
-package br.com.sistemacrmerp.pessoas.interno;
+package br.com.sistemacrmerp.comum;
 
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
@@ -16,7 +16,7 @@ import jakarta.validation.Payload;
 @Target(ElementType.FIELD)
 @Retention(RetentionPolicy.RUNTIME)
 @Constraint(validatedBy = CpfValido.Validador.class)
-@interface CpfValido {
+public @interface CpfValido {
 
     String message() default "CPF inválido";
 

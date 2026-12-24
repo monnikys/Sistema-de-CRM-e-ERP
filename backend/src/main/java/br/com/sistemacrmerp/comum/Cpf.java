@@ -1,19 +1,19 @@
-package br.com.sistemacrmerp.pessoas.interno;
+package br.com.sistemacrmerp.comum;
 
 /**
  * Regras do CPF: normalização, dígitos verificadores e mascaramento.
  */
-final class Cpf {
+public final class Cpf {
 
     private Cpf() {
     }
 
     /** Remove a pontuação. */
-    static String normalizar(String valor) {
+    public static String normalizar(String valor) {
         return valor.replaceAll("[.\\-\\s]", "");
     }
 
-    static boolean valido(String valor) {
+    public static boolean valido(String valor) {
         String cpf = normalizar(valor);
         if (!cpf.matches("[0-9]{11}") || cpf.chars().distinct().count() == 1) {
             return false;
@@ -22,11 +22,11 @@ final class Cpf {
     }
 
     /** Exibe apenas os seis dígitos centrais, o suficiente para conferência no atendimento. */
-    static String mascarar(String cpf) {
+    public static String mascarar(String cpf) {
         return "***." + cpf.substring(3, 6) + "." + cpf.substring(6, 9) + "-**";
     }
 
-    static String formatar(String cpf) {
+    public static String formatar(String cpf) {
         return cpf.replaceFirst("(.{3})(.{3})(.{3})(.{2})", "$1.$2.$3-$4");
     }
 
