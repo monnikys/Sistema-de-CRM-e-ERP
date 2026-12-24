@@ -1,0 +1,24 @@
+# Lê os segredos do cofre da nuvem e os entrega ao cluster.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: segredos-externos
+  namespace: argocd
+spec:
+  project: complementos
+  source:
+    repoURL: ghcr.io/external-secrets/charts
+    chart: external-secrets
+    targetRevision: 2.15.0
+    helm:
+      releaseName: segredos-externos
+      valuesObject:
+        installCRDs: true
+        replicaCount: 2
+        leaderElect: true
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: segredos-externos
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+    syncOptions: [CreateNamespace=true, ServerSideApply=true]

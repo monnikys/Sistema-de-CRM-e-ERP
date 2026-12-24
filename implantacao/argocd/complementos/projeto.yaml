@@ -1,0 +1,20 @@
+# Componentes de terceiros usados pela plataforma, com versão fixa.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: complementos
+  namespace: argocd
+spec:
+  description: Componentes de terceiros usados pela plataforma
+  sourceRepos:
+    - ghcr.io/external-secrets/charts
+    - ghcr.io/kyverno/charts
+    - mcr.microsoft.com/application-lb/charts
+  destinations:
+    - { server: https://kubernetes.default.svc, namespace: segredos-externos }
+    - { server: https://kubernetes.default.svc, namespace: kyverno }
+    - { server: https://kubernetes.default.svc, namespace: azure-alb-system }
+    # O Kyverno e o balanceador leem configurações do sistema.
+    - { server: https://kubernetes.default.svc, namespace: kube-system }
+  clusterResourceWhitelist:
+    - { group: "*", kind: "*" }

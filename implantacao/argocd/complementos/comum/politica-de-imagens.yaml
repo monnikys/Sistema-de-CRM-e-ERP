@@ -1,0 +1,85 @@
+# Duas políticas controlam o que roda no namespace da plataforma: esta exige a assinatura do fornecedor
+# nas imagens dele, e a do fim do arquivo recusa imagens de qualquer outra origem, exceto o Keycloak.
+# A verificação usa apenas a chave pública abaixo, sem consultar serviços externos.
+apiVersion: policies.kyverno.io/v1
+kind: ImageValidatingPolicy
+metadata:
+  name: imagens-assinadas
+spec:
+  validationActions: [Deny]
+  failurePolicy: Fail
+  webhookConfiguration:
+    timeoutSeconds: 30
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: plataforma
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods, pods/ephemeralcontainers]
+  matchImageReferences:
+    - glob: ghcr.io/monnikys/sistema-de-crm-e-erp/*
+  validationConfigurations:
+    # O pacote publicado já aponta cada imagem pelo resumo (sha256); por etiqueta, a imagem é recusada.
+    mutateDigest: false
+    verifyDigest: true
+    required: true
+  attestors:
+    - name: fornecedor
+      cosign:
+        key:
+          # Chave pública do fornecedor, publicada em implantacao/assinatura.pub (veja o LEIAME.md).
+          data: |
+            -----BEGIN PUBLIC KEY-----
+            SUBSTITUIR-PELA-CHAVE-PUBLICA-DO-FORNECEDOR
+            -----END PUBLIC KEY-----
+        ctlog:
+          # As assinaturas não vão para o registro público de transparência, que exporia os nomes do
+          # projeto e exigiria acesso à internet em cada verificação.
+          insecureIgnoreTlog: true
+          insecureIgnoreSCT: true
+  validations:
+    - expression: >-
+        (images.containers + images.initContainers + images.ephemeralContainers)
+        .map(imagem, verifyImageSignatures(imagem, [attestors.fornecedor])).all(total, total > 0)
+      message: A imagem não tem uma assinatura válida do fornecedor da plataforma.
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: origem-das-imagens
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods, pods/ephemeralcontainers]
+  variables:
+    - name: imagens
+      expression: >-
+        (object.spec.containers + object.spec.?initContainers.orValue([])).map(c, c.image)
+        + object.spec.?ephemeralContainers.orValue([]).map(c, c.image)
+  validations:
+    # Se as imagens forem espelhadas em um registro do fundo, troque os endereços aqui e na política acima.
+    - expression: >-
+        variables.imagens.all(imagem,
+        imagem.startsWith('ghcr.io/monnikys/sistema-de-crm-e-erp/')
+        || imagem.startsWith('quay.io/keycloak/keycloak:')
+        || imagem.startsWith('quay.io/keycloak/keycloak@'))
+      message: Só são aceitas imagens do fornecedor da plataforma e do Keycloak.
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: origem-das-imagens
+spec:
+  policyName: origem-das-imagens
+  validationActions: [Deny]
+  matchResources:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: plataforma

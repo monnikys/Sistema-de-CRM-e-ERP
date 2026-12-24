@@ -1,0 +1,23 @@
+# Recusa imagens da plataforma sem assinatura válida (veja politica-de-imagens.yaml).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kyverno
+  namespace: argocd
+spec:
+  project: complementos
+  source:
+    repoURL: ghcr.io/kyverno/charts
+    chart: kyverno
+    targetRevision: 3.9.2
+    helm:
+      releaseName: kyverno
+      valuesObject:
+        admissionController:
+          replicas: 3
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kyverno
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+    syncOptions: [CreateNamespace=true, ServerSideApply=true]

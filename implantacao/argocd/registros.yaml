@@ -1,0 +1,53 @@
+# Registros de onde o Argo CD busca os pacotes. Se o registro da plataforma for privado, acrescente
+# "username" e "password" ao primeiro pelo cofre de segredos, nunca neste arquivo.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: registro-versoes-da-plataforma
+  namespace: argocd
+  labels:
+    argocd.argoproj.io/secret-type: repository
+stringData:
+  name: versoes-da-plataforma
+  type: helm
+  url: ghcr.io/monnikys/sistema-de-crm-e-erp/pacotes
+  enableOCI: "true"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: registro-segredos-externos
+  namespace: argocd
+  labels:
+    argocd.argoproj.io/secret-type: repository
+stringData:
+  name: segredos-externos
+  type: helm
+  url: ghcr.io/external-secrets/charts
+  enableOCI: "true"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: registro-kyverno
+  namespace: argocd
+  labels:
+    argocd.argoproj.io/secret-type: repository
+stringData:
+  name: kyverno
+  type: helm
+  url: ghcr.io/kyverno/charts
+  enableOCI: "true"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: registro-balanceador-azure
+  namespace: argocd
+  labels:
+    argocd.argoproj.io/secret-type: repository
+stringData:
+  name: balanceador-azure
+  type: helm
+  url: mcr.microsoft.com/application-lb/charts
+  enableOCI: "true"

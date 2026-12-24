@@ -1,0 +1,13 @@
+# Escolhas de produção do fundo de exemplo. Os demais valores vêm do padrão do pacote.
+identidade:
+  diretorio:
+    tipo: saml
+    nome: Conta corporativa
+    opcoes:
+      idpEntityId: https://diretorio.fundo.exemplo
+      singleSignOnServiceUrl: https://diretorio.fundo.exemplo/saml/entrar
+      singleLogoutServiceUrl: https://diretorio.fundo.exemplo/saml/sair
+      metadataDescriptorUrl: https://diretorio.fundo.exemplo/saml/metadados
+rede:
+  # Diretório do fundo e saída para o armazenamento das cópias.
+  saidaHttps: ["0.0.0.0/0"]

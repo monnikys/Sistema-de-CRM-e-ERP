@@ -1,0 +1,31 @@
+# Limites do que o Argo CD pode implantar neste cluster, que é exclusivo de um fundo.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: plataforma
+  namespace: argocd
+spec:
+  description: Plataforma de CRM e ERP, somente a partir das versões publicadas pelo fornecedor
+  sourceRepos:
+    - ghcr.io/monnikys/sistema-de-crm-e-erp/pacotes
+    # Repositório de configuração do fundo.
+    - https://github.com/fundo-exemplo/configuracao-da-plataforma.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: plataforma
+  clusterResourceWhitelist:
+    - { group: "", kind: Namespace }
+    - { group: networking.k8s.io, kind: IngressClass }
+    - { group: eks.amazonaws.com, kind: IngressClassParams }
+  # Um recurso criado à mão no namespace aparece como alerta.
+  orphanedResources:
+    warn: true
+  # Em produção, as mudanças entram só na janela combinada. A sincronização manual continua possível
+  # fora dela, para correções urgentes autorizadas pelo fundo.
+  syncWindows:
+    - kind: allow
+      schedule: "0 22 * * 6"
+      duration: 4h
+      timeZone: America/Sao_Paulo
+      applications: ["plataforma-producao"]
+      manualSync: true

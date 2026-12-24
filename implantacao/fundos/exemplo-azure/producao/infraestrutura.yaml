@@ -1,0 +1,49 @@
+# Exemplo da saída "valores_helm" do Terraform (infra/terraform/azure). Todos os identificadores são fictícios.
+banco:
+  certificados: azure.pem
+  endereco: exemplo-prd-abc12.postgres.database.azure.com
+contas:
+  copias:
+    anotacoes:
+      azure.workload.identity/client-id: 00000000-0000-0000-0000-000000000003
+    rotulosDoPod:
+      azure.workload.identity/use: 'true'
+  segredos:
+    anotacoes:
+      azure.workload.identity/client-id: 00000000-0000-0000-0000-000000000003
+      azure.workload.identity/tenant-id: 00000000-0000-0000-0000-000000000009
+copias:
+  armazenamento:
+    account: exemploprdabc12
+    env_auth: 'true'
+    no_check_container: 'true'
+    type: azureblob
+  chavePublica: age1ql3z7hjy54pw3hyww5ayyfg7zqgvc7w3j2elw8zmrj2kg5sfn9aqmcac8p
+  destinoBanco: copias
+  destinoTrilha: trilha
+enderecos:
+  identidade: identidade.prd.fundo.exemplo
+  plataforma: plataforma.prd.fundo.exemplo
+entrada:
+  azure:
+    balanceador: /subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/teste/providers/Microsoft.ServiceNetworking/trafficControllers/teste
+    frontend: entrada
+    politicaDeFirewall: /subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/exemplo-prd/providers/Microsoft.Network/applicationGatewayWebApplicationFirewallPolicies/exemplo-prd
+  certificado: certificado-de-entrada
+  certificadoNoCofre: certificado-de-entrada
+  classe: azure-alb-external
+  tipo: gateway
+identidade:
+  nomeDoFundo: Fundo de Pensão Exemplo
+rede:
+  banco:
+  - 10.50.10.0/24
+  origensDaEntrada:
+  - 10.50.0.0/24
+segredos:
+  provedor:
+    azurekv:
+      authType: WorkloadIdentity
+      serviceAccountRef:
+        name: segredos
+      vaultUrl: https://teste.vault.azure.net/

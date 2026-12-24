@@ -1,0 +1,62 @@
+# Exemplo da saída "valores_helm" do Terraform (infra/terraform/aws). Todos os identificadores são fictícios.
+banco:
+  certificados: aws-sa-east-1.pem
+  endereco: exemplo-hml.abcdefghijkl.sa-east-1.rds.amazonaws.com
+contas:
+  segredos:
+    anotacoes:
+      eks.amazonaws.com/role-arn: arn:aws:iam::111122223333:role/exemplo-hml-segredos
+copias:
+  armazenamento:
+    env_auth: 'true'
+    no_check_bucket: 'true'
+    provider: AWS
+    region: sa-east-1
+    server_side_encryption: aws:kms
+    sse_kms_key_id: arn:aws:kms:sa-east-1:111122223333:key/00000000-0000-0000-0000-000000000000
+    type: s3
+  chavePublica: age1ql3z7hjy54pw3hyww5ayyfg7zqgvc7w3j2elw8zmrj2kg5sfn9aqmcac8p
+  destinoBanco: exemplo-hml-copias-111122223333
+  destinoTrilha: exemplo-hml-trilha-111122223333
+enderecos:
+  identidade: identidade.hml.fundo.exemplo
+  plataforma: plataforma.hml.fundo.exemplo
+entrada:
+  anotacoes:
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP":80},{"HTTPS":443}]'
+    alb.ingress.kubernetes.io/ssl-redirect: '443'
+    alb.ingress.kubernetes.io/wafv2-acl-arn: arn:aws:wafv2:sa-east-1:111122223333:regional/webacl/teste/1
+  aws:
+    certificados:
+    - arn:aws:acm:sa-east-1:111122223333:certificate/teste
+    criarClasse: true
+    redesPermitidas: []
+  classe: plataforma
+  tipo: ingress
+identidade:
+  nomeDoFundo: Fundo de Pensão Exemplo
+rede:
+  banco:
+  - 10.40.10.0/24
+  - 10.40.11.0/24
+  - 10.40.12.0/24
+  dns:
+  - 172.20.0.10/32
+  origensDaEntrada:
+  - 10.40.0.0/24
+  - 10.40.1.0/24
+  - 10.40.2.0/24
+segredos:
+  nomes:
+    administradorBanco: arn:aws:secretsmanager:sa-east-1:111122223333:secret:rds
+    banco: exemplo-hml/banco
+    criptografia: exemplo-hml/criptografia
+    identidade: exemplo-hml/identidade
+  provedor:
+    aws:
+      auth:
+        jwt:
+          serviceAccountRef:
+            name: segredos
+      region: sa-east-1
+      service: SecretsManager

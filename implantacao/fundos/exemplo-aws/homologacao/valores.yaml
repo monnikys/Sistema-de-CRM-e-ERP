@@ -1,0 +1,7 @@
+# Escolhas de homologação do fundo de exemplo: uma réplica de cada componente.
+backend:
+  replicas: 1
+frontend:
+  replicas: 1
+identidade:
+  replicas: 1

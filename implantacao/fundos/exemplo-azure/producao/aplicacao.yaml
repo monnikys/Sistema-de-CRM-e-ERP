@@ -1,0 +1,39 @@
+# Ambiente de produção do fundo.
+#
+# A versão muda por alteração revisada neste arquivo. Só deve receber uma versão já homologada pelo fundo,
+# cuja aprovação fica registrada na revisão. É aplicada na janela definida em argocd/projeto.yaml.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: plataforma-producao
+  namespace: argocd
+spec:
+  project: plataforma
+  sources:
+    - repoURL: ghcr.io/monnikys/sistema-de-crm-e-erp/pacotes
+      chart: plataforma
+      targetRevision: 0.1.0
+      helm:
+        releaseName: plataforma
+        valueFiles:
+          # Gerado pelo Terraform (saída "valores_helm").
+          - $configuracao/fundos/exemplo-azure/producao/infraestrutura.yaml
+          - $configuracao/fundos/exemplo-azure/producao/valores.yaml
+    - repoURL: https://github.com/fundo-exemplo/configuracao-da-plataforma.git
+      targetRevision: main
+      ref: configuracao
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: plataforma
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    managedNamespaceMetadata:
+      labels:
+        # Recusa pods que não sigam o nível mais restrito de segurança do Kubernetes.
+        pod-security.kubernetes.io/enforce: restricted
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
+      - PruneLast=true

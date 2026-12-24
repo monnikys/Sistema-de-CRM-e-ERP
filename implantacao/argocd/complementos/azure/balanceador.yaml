@@ -1,0 +1,26 @@
+# Controlador do Application Gateway for Containers.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: balanceador
+  namespace: argocd
+spec:
+  project: complementos
+  source:
+    repoURL: mcr.microsoft.com/application-lb/charts
+    chart: alb-controller
+    targetRevision: 1.12.2
+    helm:
+      releaseName: balanceador
+      valuesObject:
+        albController:
+          namespace: azure-alb-system
+          podIdentity:
+            # Saída "identidade_do_balanceador" do Terraform.
+            clientID: 00000000-0000-0000-0000-000000000000
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: azure-alb-system
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+    syncOptions: [CreateNamespace=true, ServerSideApply=true]
