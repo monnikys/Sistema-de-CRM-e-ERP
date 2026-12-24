@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.UUID;
 
 import br.com.sistemacrmerp.adesao.ConsultaAdesao.AdesaoTitular;
+import br.com.sistemacrmerp.atendimento.ConsultaAtendimento.AtendimentoTitular;
 import br.com.sistemacrmerp.pessoas.ConsultaPessoas.DadosTitular;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -51,6 +52,6 @@ final class PrivacidadeDados {
 
     /** Relatório entregue ao titular, com os dados completos e as informações do inventário. */
     record RelatorioTitular(Instant emitidoEm, DadosTitular titular, List<AdesaoTitular> adesoes,
-            List<TratamentoSaida> tratamentos) {
+            List<AtendimentoTitular> atendimentos, List<TratamentoSaida> tratamentos) {
     }
 }

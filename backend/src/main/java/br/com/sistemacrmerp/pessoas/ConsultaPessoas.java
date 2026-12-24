@@ -3,6 +3,7 @@ package br.com.sistemacrmerp.pessoas;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -21,6 +22,15 @@ public interface ConsultaPessoas {
 
     /** Nomes das pessoas informadas; identificadores desconhecidos são ignorados. */
     Map<UUID, String> nomes(Set<UUID> ids);
+
+    /** Nome da pessoa e planos em que ela tem inscrição, em qualquer situação. */
+    Optional<PessoaInscrita> inscricoes(UUID id);
+
+    record PessoaInscrita(UUID id, String nome, List<PlanoInscrito> inscricoes) {
+    }
+
+    record PlanoInscrito(UUID planoId, UUID patrocinadorId) {
+    }
 
     record DadosTitular(UUID id, String cpf, String nome, LocalDate dataNascimento, String email, String telefone,
             ContaBancaria contaBancaria, List<InscricaoTitular> inscricoes) {

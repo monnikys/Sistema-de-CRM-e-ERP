@@ -2,6 +2,7 @@ package br.com.sistemacrmerp.pessoas.interno;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -43,5 +44,12 @@ class ConsultaPessoasServico implements ConsultaPessoas {
     @Override
     public Map<UUID, String> nomes(Set<UUID> ids) {
         return pessoas.findAllById(ids).stream().collect(Collectors.toMap(pessoa -> pessoa.id, pessoa -> pessoa.nome));
+    }
+
+    @Override
+    public Optional<PessoaInscrita> inscricoes(UUID id) {
+        return pessoas.findById(id).map(pessoa -> new PessoaInscrita(pessoa.id, pessoa.nome,
+                pessoa.inscricoes.stream()
+                        .map(inscricao -> new PlanoInscrito(inscricao.planoId, inscricao.patrocinadorId)).toList()));
     }
 }

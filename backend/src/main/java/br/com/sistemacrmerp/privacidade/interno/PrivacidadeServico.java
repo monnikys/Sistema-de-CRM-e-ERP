@@ -9,6 +9,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 import br.com.sistemacrmerp.adesao.ConsultaAdesao;
+import br.com.sistemacrmerp.atendimento.ConsultaAtendimento;
 import br.com.sistemacrmerp.auditoria.Acao;
 import br.com.sistemacrmerp.auditoria.Diferencas;
 import br.com.sistemacrmerp.auditoria.TrilhaAuditoria;
@@ -44,15 +45,17 @@ class PrivacidadeServico {
     private final PedidoRepositorio pedidos;
     private final ConsultaPessoas pessoas;
     private final ConsultaAdesao adesoes;
+    private final ConsultaAtendimento atendimentos;
     private final TrilhaAuditoria trilha;
     private final Clock relogio;
 
     PrivacidadeServico(TratamentoRepositorio tratamentos, PedidoRepositorio pedidos, ConsultaPessoas pessoas,
-            ConsultaAdesao adesoes, TrilhaAuditoria trilha, Clock relogio) {
+            ConsultaAdesao adesoes, ConsultaAtendimento atendimentos, TrilhaAuditoria trilha, Clock relogio) {
         this.tratamentos = tratamentos;
         this.pedidos = pedidos;
         this.pessoas = pessoas;
         this.adesoes = adesoes;
+        this.atendimentos = atendimentos;
         this.trilha = trilha;
         this.relogio = relogio;
     }
@@ -142,7 +145,8 @@ class PrivacidadeServico {
         DadosTitular titular = pessoas.buscarTitular(pessoaId);
         trilha.registrar(Acao.CONSULTA, "relatorio-titular", pessoaId, List.of(pessoaId),
                 Map.of("dadosCompletos", true));
-        return new RelatorioTitular(relogio.instant(), titular, adesoes.porCpf(titular.cpf()), listarTratamentos());
+        return new RelatorioTitular(relogio.instant(), titular, adesoes.porCpf(titular.cpf()),
+                atendimentos.porPessoa(pessoaId), listarTratamentos());
     }
 
     private static TratamentoSaida saida(TratamentoDados item) {
