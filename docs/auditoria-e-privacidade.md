@@ -11,7 +11,8 @@ Cada registro traz data e hora, usuário, endereço de origem, operação, recur
 | Pesquisa e abertura de participante | Se a pesquisa foi por CPF, nome ou sem filtro, e quais pessoas apareceram |
 | Inclusão e alteração de participante, inscrição e dados bancários | Nomes dos campos alterados, nunca os valores |
 | Consulta e alteração de oportunidades, contatos e propostas de adesão | Etapas, situações e nomes dos campos; a oportunidade identifica a pessoa que ainda não é participante |
-| Alteração de entidade, planos, patrocinadores, inventário e autorizações | Valores anteriores e novos, pois não são dados de participantes |
+| Consulta e alteração de atendimentos | Tipo de andamento, situação e resultado, nunca o texto; o atendimento identifica a pessoa sem cadastro |
+| Alteração de entidade, planos, patrocinadores, assuntos de atendimento, inventário e autorizações | Valores anteriores e novos, pois não são dados de participantes |
 | Emissão do relatório do titular e pedidos de titulares | Pessoa e situação do pedido |
 | Cargas de participantes | A carga e cada pessoa incluída ou alterada, em nome de quem enviou o arquivo |
 | Acessos negados | Operação tentada, inclusive a abertura de participante fora do escopo do usuário |
@@ -55,7 +56,7 @@ A pesquisa por CPF usa um índice calculado com HMAC-SHA-256 e uma chave separad
 A tela Privacidade é usada pelo encarregado e pelo administrador.
 
 - **Inventário de tratamentos**: finalidade, dados, origem, base legal, compartilhamento e prazo de guarda. A plataforma não traz um inventário pronto: o conteúdo deve ser definido por cada fundo com o encarregado e o jurídico. Os itens do ambiente local são exemplos.
-- **Relatório do titular**: reúne os dados completos de uma pessoa, os [processos de adesão](adesao.md) com o CPF dela e o inventário, para impressão ou PDF. Confirme a identidade do titular antes de entregá-lo.
+- **Relatório do titular**: reúne os dados completos de uma pessoa, os [processos de adesão](adesao.md) com o CPF dela, os [atendimentos](atendimento.md) e o inventário, para impressão ou PDF. Confirme a identidade do titular antes de entregá-lo.
 - **Pedidos de titulares**: registro, andamento e resposta dos pedidos do [art. 18 da LGPD](https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm). O prazo mostrado é de 15 dias a partir do pedido. A lei fixa esse prazo para a declaração completa (art. 19, II); a plataforma o aplica a todos os tipos como referência interna, a ser validada pelo jurídico.
 
 ### O que ainda não existe

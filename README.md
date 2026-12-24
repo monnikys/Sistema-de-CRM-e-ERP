@@ -14,6 +14,7 @@ Plataforma SaaS de relacionamento e gestão para fundos de pensão (entidades fe
 - [Preparação do teste de intrusão](docs/preparacao-teste-de-intrusao.md): escopo, controles e lacunas conhecidas.
 - [Pacote de due diligence](docs/due-diligence.md): índice de evidências e pendências organizacionais.
 - [CRM de adesão](docs/adesao.md): funil, contatos, proposta e inscrição no plano.
+- [Atendimento com protocolo](docs/atendimento.md): registro, prazos, resposta e histórico.
 - [Importação de participantes](docs/importacao-de-participantes.md): formato do arquivo e funcionamento das cargas.
 
 ## Estrutura do repositório
