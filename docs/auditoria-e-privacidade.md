@@ -24,7 +24,7 @@ O registro é gravado na mesma transação da operação: se ele falhar, a opera
 2. Um gatilho no banco recusa `UPDATE`, `DELETE` e `TRUNCATE` na tabela.
 3. A aplicação usa um usuário de banco que só pode consultar e inserir nessa tabela e que não consegue remover o gatilho. Para isso, configure o usuário das migrações separado (`BANCO_MIGRACAO_USUARIO`).
 
-Quem administra o banco como dono das tabelas ainda poderia remover o gatilho. Por isso, a cópia externa no SIEM faz parte do controle. A cópia em armazenamento imutável depende da conta de nuvem e ainda não existe.
+Quem administra o banco como dono das tabelas ainda poderia remover o gatilho. Por isso, a cópia externa no SIEM faz parte do controle. Uma tarefa diária também copia a trilha, cifrada, para um armazenamento imutável ([Continuidade e restauração](continuidade-e-restauracao.md)); ela foi testada localmente e passa a valer quando houver ambiente em nuvem.
 
 ### Envio ao SIEM
 
@@ -47,7 +47,7 @@ A pesquisa por CPF usa um índice calculado com HMAC-SHA-256 e uma chave separad
 - Gere cada chave com `openssl rand -base64 32` e guarde-a no cofre de segredos do ambiente. Sem as chaves, a aplicação não inicia; **se elas forem perdidas, os dados cifrados não podem ser recuperados**.
 - Para trocar a chave de dados, inclua a nova, aponte `CHAVEATUAL` para ela e mantenha a antiga. Cada cadastro passa a usar a nova quando o CPF ou os dados bancários são regravados. A regravação de toda a base ainda não está automatizada.
 - A chave do índice não pode ser trocada sem recalcular o índice de todos os CPFs.
-- O uso direto do AWS KMS ou do Azure Key Vault, com chave controlada pelo fundo, depende das contas de nuvem.
+- Em nuvem, o Terraform gera essas chaves e as guarda no Secrets Manager ou no Key Vault; na AWS, o segredo é cifrado com a chave do fundo no KMS. A aplicação recebe as chaves na inicialização e não chama o KMS a cada operação.
 
 ## LGPD
 

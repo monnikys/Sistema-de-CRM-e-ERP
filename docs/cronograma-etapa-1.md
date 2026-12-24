@@ -49,13 +49,16 @@ Cada fase termina em um marco verificável; o marco 4 libera a homologação com
 | 3. Acesso, auditoria e LGPD | Perfis restritos por plano e patrocinador; trilha de auditoria imutável; módulo de LGPD; criptografia e mascaramento de CPF e dados bancários; importação de arquivos com painel de cargas; observabilidade e envio ao SIEM | RH de um patrocinador vê só seus empregados; toda consulta a CPF gera registro; arquivo de participantes de teste importado |
 | 4. Paridade e prontidão | Terraform do Azure (AKS, PostgreSQL, Key Vault); implantação na conta de nuvem do fundo; Argo CD com homologação pelo fundo; backup e restauração testados; teste de intrusão independente e correções; pacote de due diligence | Mesmo pacote implantado na AWS e no Azure; teste de intrusão sem falhas críticas abertas |
 
-### Situação em 22/12/2026
+### Situação em 24/12/2026
 
 | Fase | Pronto no repositório | Pendente |
 | --- | --- | --- |
-| 1. Fundação técnica | Padrões, esqueleto do backend e do frontend, ambiente local, compilação, testes e análise de dependências na esteira | Terraform da AWS, assinatura de imagens e ambientes de desenvolvimento e homologação (dependem de uma conta na AWS) |
+| 1. Fundação técnica | Padrões, backend, frontend, ambiente local, esteira de integração, Terraform da AWS testado com o provedor simulado, esteira de publicação com análise de vulnerabilidades e assinatura | Chave de assinatura (a criar pelo responsável); aplicar o Terraform e criar os ambientes, o que depende de uma conta na AWS |
 | 2. Identidade e estrutura | SSO por SAML e OpenID Connect, 2FA e cadastros, testados no ambiente local com um diretório simulado, um plano BD e um CD | Repetir o teste do marco 2 em homologação, quando o ambiente existir |
-| 3. Acesso, auditoria e LGPD | Perfis restritos por plano e patrocinador, trilha de auditoria, inventário, relatório e pedidos de titulares, criptografia e mascaramento, importação com painel de cargas, logs para o SIEM e telemetria; critérios do marco 3 verificados no ambiente local | Cópia da trilha em armazenamento imutável, chaves no KMS ou Key Vault e ligação com um SIEM real (dependem da conta de nuvem); anonimização e descarte por prazo de guarda (dependem dos prazos do fundo) |
+| 3. Acesso, auditoria e LGPD | Perfis restritos por plano e patrocinador, trilha de auditoria e sua cópia diária, inventário, relatório e pedidos de titulares, criptografia e mascaramento, importação com painel de cargas, logs para o SIEM e telemetria; critérios do marco 3 verificados no ambiente local | Ligação com um SIEM real (depende do ambiente em nuvem); anonimização e descarte por prazo de guarda (dependem dos prazos do fundo) |
+| 4. Paridade e prontidão | Terraform do Azure testado com o provedor simulado; pacote Helm único, testado em cluster local; acesso temporário do fornecedor à conta AWS do fundo; configuração do Argo CD; cópia e restauração testadas em cluster local; preparação do teste de intrusão; índice de due diligence | Implantar de fato na AWS e no Azure; medir a restauração com volume real; contratar o teste de intrusão; documentos organizacionais da due diligence |
+
+O marco 4 **não** foi atingido: ele exige a implantação nas duas nuvens e o teste de intrusão.
 
 Enquanto não houver ambiente de homologação com chaves próprias, a plataforma só deve receber dados fictícios.
 

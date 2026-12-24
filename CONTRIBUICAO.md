@@ -17,7 +17,7 @@ Este guia define os padrões do repositório. Toda alteração deve segui-lo; a 
 | `backend/` | Java 25, Spring Boot 4, Maven e Spring Modulith (monólito modular) |
 | `frontend/` | React, TypeScript e Vite |
 | `infra/terraform/` | Infraestrutura por nuvem: `comum/`, `aws/`, `azure/` |
-| `implantacao/helm/` | Pacote de implantação no Kubernetes |
+| `implantacao/` | Pacote Helm, configuração do Argo CD, ferramentas de operação e testes de implantação |
 | `local/` | Ambiente local com Docker Compose (PostgreSQL e Keycloak) |
 | `.github/workflows/` | Esteira de integração e entrega |
 | `docs/` | Documentação de arquitetura, módulos e cronograma |
@@ -60,6 +60,7 @@ Regras:
 - Toda regra de negócio nova tem teste automatizado.
 - Dados pessoais (CPF, dados bancários, dados de saúde) nunca aparecem em logs, mensagens de erro ou dados de teste reais. Use apenas dados fictícios.
 - Senhas, chaves e certificados nunca são versionados. Segredos locais ficam em arquivos `.env`, que o Git ignora.
+- Alterações em `infra/`, `implantacao/` ou nos `Dockerfile` são testadas pela esteira em um cluster local. Vulnerabilidades altas ou críticas com correção disponível bloqueiam a entrega; exceções exigem motivo e prazo em `implantacao/testes/excecoes-de-vulnerabilidade.yaml`.
 - Dependências novas devem ter manutenção ativa e licença compatível com uso comercial.
 
 ## Ambiente de desenvolvimento
