@@ -1,0 +1,108 @@
+# Publicação de uma versão: gera as imagens e o pacote Helm, verifica vulnerabilidades e assina.
+# É iniciada por uma etiqueta "v1.2.3" criada na main. Nada é implantado por aqui: cada ambiente busca
+# a versão pelo Argo CD, depois da homologação do fundo.
+name: Publicação
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publicacao
+  cancel-in-progress: false
+
+env:
+  REGISTRO: ghcr.io/monnikys/sistema-de-crm-e-erp
+
+jobs:
+  conferencia:
+    name: Conferência
+    runs-on: ubuntu-latest
+    outputs:
+      versao: ${{ steps.versao.outputs.versao }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Confere se a etiqueta está na main
+        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+
+      - name: Lê a versão da etiqueta
+        id: versao
+        run: echo "versao=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+
+  testes:
+    name: Testes
+    needs: conferencia
+    uses: ./.github/workflows/integracao.yml
+
+  publicacao:
+    name: Imagens e pacote
+    needs: [conferencia, testes]
+    runs-on: ubuntu-latest
+    # O ambiente guarda a chave de assinatura e pode exigir aprovação antes de cada publicação.
+    environment: publicacao
+    permissions:
+      contents: read
+      packages: write
+    env:
+      VERSAO: ${{ needs.conferencia.outputs.versao }}
+      COSIGN_PRIVATE_KEY: ${{ secrets.CHAVE_DE_ASSINATURA }}
+      COSIGN_PASSWORD: ${{ secrets.SENHA_DA_CHAVE_DE_ASSINATURA }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Confere a chave de assinatura
+        run: |
+          if [ -z "$COSIGN_PRIVATE_KEY" ] || [ ! -f implantacao/assinatura.pub ]; then
+            echo "::error::Configure a chave de assinatura (veja implantacao/LEIAME.md)."
+            exit 1
+          fi
+
+      - uses: sigstore/cosign-installer@v4.1.4
+
+      - name: Gera as imagens
+        run: |
+          docker build --pull -t "$REGISTRO/backend:$VERSAO" backend
+          docker build --pull -t "$REGISTRO/frontend:$VERSAO" frontend
+          docker build --pull -t "$REGISTRO/ferramentas:$VERSAO" implantacao/ferramentas
+
+      - name: Recusa vulnerabilidades altas ou críticas que já tenham correção
+        run: |
+          for imagem in backend frontend ferramentas; do
+            implantacao/testes/verificar-imagem.sh "$REGISTRO/$imagem:$VERSAO"
+          done
+
+      - name: Entra no registro
+        env:
+          SENHA: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$SENHA" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          echo "$SENHA" | helm registry login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+
+      # As assinaturas usam a chave do fornecedor e não vão para o registro público de transparência.
+      - name: Envia e assina as imagens
+        run: |
+          cosign signing-config create > "$RUNNER_TEMP/assinatura.json"
+          for imagem in backend frontend ferramentas; do
+            docker push --quiet "$REGISTRO/$imagem:$VERSAO"
+            resumo="$(docker buildx imagetools inspect "$REGISTRO/$imagem:$VERSAO" --format '{{.Manifest.Digest}}')"
+            cosign sign --yes --key env://COSIGN_PRIVATE_KEY --signing-config "$RUNNER_TEMP/assinatura.json" \
+              "$REGISTRO/$imagem@$resumo"
+            cosign verify --key implantacao/assinatura.pub --private-infrastructure "$REGISTRO/$imagem@$resumo" > /dev/null
+            # O pacote aponta para as imagens exatas que foram assinadas.
+            sed -i "s|^    $imagem: \"\"|    $imagem: \"$resumo\"|" implantacao/helm/plataforma/values.yaml
+            grep -q "^    $imagem: \"$resumo\"" implantacao/helm/plataforma/values.yaml
+          done
+
+      - name: Envia e assina o pacote Helm
+        run: |
+          helm package implantacao/helm/plataforma --version "$VERSAO" --app-version "$VERSAO" -d "$RUNNER_TEMP"
+          helm push "$RUNNER_TEMP/plataforma-$VERSAO.tgz" "oci://$REGISTRO/pacotes"
+          resumo="$(docker buildx imagetools inspect "$REGISTRO/pacotes/plataforma:$VERSAO" --format '{{.Manifest.Digest}}')"
+          cosign sign --yes --key env://COSIGN_PRIVATE_KEY --signing-config "$RUNNER_TEMP/assinatura.json" \
+            "$REGISTRO/pacotes/plataforma@$resumo"

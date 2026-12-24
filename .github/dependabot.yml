@@ -21,3 +21,29 @@ updates:
       interval: weekly
     commit-message:
       prefix: "Atualiza"
+
+  - package-ecosystem: docker
+    directories:
+      - /backend
+      - /frontend
+      - /implantacao/ferramentas
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "Atualiza"
+
+  - package-ecosystem: gomod
+    directory: /implantacao/ferramentas
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "Atualiza"
+
+  - package-ecosystem: terraform
+    directories:
+      - /infra/terraform/aws
+      - /infra/terraform/azure
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "Atualiza"

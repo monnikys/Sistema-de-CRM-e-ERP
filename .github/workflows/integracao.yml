@@ -5,12 +5,14 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Também é executada antes de cada publicação.
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  group: integracao-${{ github.ref }}
+  group: integracao-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -64,3 +66,58 @@ jobs:
 
       - name: Verifica vulnerabilidades nas dependências
         run: npm audit --audit-level=high --omit=dev
+
+  infraestrutura:
+    name: Infraestrutura
+    runs-on: ubuntu-latest
+    env:
+      CHECKPOINT_DISABLE: "1"
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: hashicorp/setup-terraform@v4.0.1
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+
+      # Os testes simulam a AWS e o Azure: não usam credenciais nem criam recursos.
+      - name: Confere e testa o Terraform
+        working-directory: infra/terraform
+        run: |
+          terraform fmt -check -recursive
+          for modulo in comum/nomes aws aws/estado aws/acesso-fornecedor azure; do
+            echo "== $modulo"
+            terraform -chdir="$modulo" init -backend=false -lockfile=readonly > /dev/null
+            terraform -chdir="$modulo" validate
+            if [ -d "$modulo/testes" ]; then
+              terraform -chdir="$modulo" test -test-directory=testes
+            fi
+          done
+
+      - name: Confere os programas de operação e o pacote Helm
+        run: |
+          shellcheck -x -P implantacao/ferramentas implantacao/ferramentas/*.sh implantacao/testes/*.sh
+          implantacao/testes/validar-pacote.sh
+
+  implantacao:
+    name: Implantação em cluster local
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Gera as imagens
+        run: |
+          docker build --pull -t plataforma.teste/backend:teste backend
+          docker build --pull -t plataforma.teste/frontend:teste frontend
+          docker build --pull -t plataforma.teste/ferramentas:teste implantacao/ferramentas
+          docker pull --quiet postgres:18-alpine
+          docker pull --quiet keycloak/keycloak:26.8.4
+
+      - name: Procura vulnerabilidades nas imagens
+        run: |
+          for imagem in backend frontend ferramentas; do
+            implantacao/testes/verificar-imagem.sh "plataforma.teste/$imagem:teste"
+          done
+
+      - name: Implanta, copia e restaura
+        run: implantacao/testes/cluster-local.sh
