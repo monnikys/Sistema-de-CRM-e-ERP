@@ -6,7 +6,7 @@ RUN go mod download
 RUN mkdir /programas && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /programas/ tool
 
 # A versão do PostgreSQL precisa ser igual ou superior à do servidor.
-FROM postgres:18-trixie
+FROM postgres:19-trixie
 # Aplica as correções publicadas depois da imagem-base e retira um programa que não é usado aqui.
 RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/* /usr/local/bin/gosu
 COPY --from=compilacao /programas/ /usr/local/bin/
